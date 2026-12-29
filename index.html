@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesorería MCQ</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.core.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f2f3f6;color:#1a1d23;font-size:14px}
+h1,h2{font-family:Archivo,sans-serif;margin:0}
+h1{font-size:26px}h2{font-size:18px}
+button,input,select{font-family:inherit;font-size:14px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1f4b8f;outline-offset:2px}
+.app{display:flex;flex-wrap:wrap;min-height:100vh}
+nav{flex:1 1 236px;background:#15171c;color:#d5d9e0;padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+main{flex:999 1 560px;min-width:0;padding:20px 28px 40px;display:flex;flex-direction:column;gap:16px}
+.logo{width:44px;height:44px;border-radius:10px;background:#c41e2a;color:#fff;font:700 15px Archivo,sans-serif;display:flex;align-items:center;justify-content:center}
+.nv{min-height:46px;border:0;border-radius:10px;padding:0 12px;display:flex;align-items:center;gap:10px;text-align:left;font-weight:600;font-size:14.5px;background:transparent;color:#d5d9e0;width:100%}
+.nv.on{background:#c41e2a;color:#fff}
+.nv .bd{background:#fff;color:#15171c;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.kbd{font-size:11px;font-weight:600;border:1px solid currentColor;border-radius:5px;padding:1px 6px;opacity:.75}
+.card{background:#fff;border:1px solid #e1e4ea;border-radius:12px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;gap:14px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #cfd4dc;background:#fff;color:#1a1d23;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover{background:#f3f4f7}.btn.pri{background:#15171c;color:#fff;border-color:#15171c}.btn.ok{background:#17603a;color:#fff;border-color:#17603a}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #cfd4dc;background:#fff;font-weight:600}
+.pill.on{background:#15171c;color:#fff;border-color:#15171c}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:currentColor}
+.c-late{background:#fde3e3;color:#9b1c1c}.c-hoy{background:#ffe2c7;color:#8a3b00}.c-sem{background:#fff3bf;color:#6b5200}.c-prox{background:#e1ecfb;color:#1f4b8f}.c-ok{background:#dcf3e4;color:#17603a}.c-gr{background:#e9ebef;color:#3d4654}.c-dk{background:#15171c;color:#fff}
+.tw{overflow-x:auto;padding:0}
+table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
+th{text-align:left;font-size:12px;font-weight:600;color:#566070;padding:11px 12px;border-bottom:1px solid #e1e4ea;background:#f7f8fa;text-transform:uppercase;letter-spacing:.04em}
+td{padding:11px 12px;border-bottom:1px solid #eef0f3;vertical-align:middle}
+tr:last-child td{border-bottom:0}tbody tr:hover td{background:#fafbfc}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}.r{text-align:right}.b{font-weight:700}.mut{color:#566070;font-size:12.5px}
+.fld{min-height:44px;border:1px solid #cfd4dc;border-radius:10px;padding:0 12px;background:#fff;color:#1a1d23;width:100%}
+label.l{font-size:12.5px;font-weight:600;color:#566070;display:block;margin-bottom:6px}
+.kpi .v{font:700 26px Archivo,sans-serif;margin-top:6px}
+.cal{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:8px}
+.day{text-align:left;border-radius:10px;padding:10px;background:#fff;border:2px solid #e1e4ea;color:#1a1d23;display:flex;flex-direction:column;gap:5px;min-height:118px}
+.day.on{border-color:#15171c}.day.out{visibility:hidden}
+.ln{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}.ln span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-pag{color:#1a1d23}.k-cob{color:#17603a}.k-ven{color:#5b3aa6}.k-che{color:#1f4b8f}
+.msg{border-radius:10px;padding:10px 12px;font-weight:600}
+.toast{position:fixed;right:20px;bottom:20px;max-width:420px;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.hide{display:none!important}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}dt{color:#566070}dd{margin:0;font-weight:600}
+@media (max-width:700px){main{padding:16px}.cal{grid-template-columns:repeat(5,minmax(132px,1fr))}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ====== Configuración: pegar la URL de la aplicación web de Apps Script ====== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxAYxd19aBU4loeWUCRsi-Yz7Xw1aAZABdT9wEIy2z1D44qt56H9PyzgL1yKIMvjQqsKw/exec';
+const CUIT_MCQ = '30716758911';
+
+const S = { clave: sessionStorage.getItem('tes_clave') || '', D: null, pant: '', hist: [], f: { pag: 'todas', cob: 'todas', ven: 'todos', chq: 'ent', cal: 'todos' }, q: '', dia: '', mes: null, vista: 'mes', sel: {}, ctx: null, verCumplidos: false, imp: null, histo: null, msg: null, cargando: false, qr: null };
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n = (v) => typeof v === 'number' ? v : (() => { const t = String(v ?? '').replace(/[$\s]/g, ''); if (/^-?\d+(\.\d{1,2})?$/.test(t)) return parseFloat(t); return parseFloat(t.replace(/\./g, '').replace(',', '.')) || 0; })();
+const $f = (v) => '$ ' + Math.round(v).toLocaleString('es-AR');
+const $m = (v) => (v < 0 ? '−' : '') + '$ ' + (Math.abs(v) / 1e6).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' M';
+const DS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], MS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const dt = (iso) => { const p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const mas = (i, k) => { const d = dt(i); d.setDate(d.getDate() + k); return iso(d); };
+const FIJOS = ['01-01', '03-24', '04-02', '05-01', '05-25', '06-20', '07-09', '12-08', '12-25'];
+const feriado = (i) => FIJOS.includes(i.slice(5)) || !!(S.D && S.D.config && (S.D.config.feriados || []).includes(i));
+const noHabil = (d) => d.getDay() === 0 || d.getDay() === 6 || feriado(iso(d));
+const habil = (i) => { let d = dt(i); while (noHabil(d)) d.setDate(d.getDate() + 1); return iso(d); };
+const sigHabil = (i, k) => { let x = habil(i); for (let j = 0; j < k; j++) x = habil(mas(x, 1)); return x; };
+const fc = (i) => { if (!i || !/^\d{4}-/.test(i)) return esc(i || ''); const d = dt(i); return d.getDate() + '/' + (d.getMonth() + 1) + (d.getFullYear() === dt(S.D.hoy).getFullYear() ? '' : '/' + String(d.getFullYear()).slice(2)); };
+const fl = (i) => DS[dt(i).getDay()] + ' ' + fc(i);
+const viernes = (i) => { let d = dt(i); while (d.getDay() !== 5) d.setDate(d.getDate() + 1); while (noHabil(d)) d.setDate(d.getDate() - 1); return iso(d) < i ? viernes(mas(iso(d), 8)) : iso(d); };
+
+async function api(accion, datos) {
+  S.cargando = true; pintarEstado();
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ clave: S.clave, accion, datos }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Error del servicio');
+    return j.datos;
+  } finally { S.cargando = false; pintarEstado(); }
+}
+async function hacer(accion, datos, okMsg, ir) {
+  try { S.D = await api(accion, datos); S.msg = { t: okMsg || 'Operación registrada.', c: 'c-ok' }; if (ir) { S.pant = ir; S.ctx = null; } }
+  catch (e) { S.msg = { t: e.message, c: 'c-late' }; }
+  render();
+}
+function pintarEstado() { const e = $('#estado'); if (e) e.textContent = S.cargando ? 'Guardando…' : ''; }
+
+/* ====== Cálculo de vencimientos y saldo proyectado ====== */
+function calc() {
+  const D = S.D, hoy = D.hoy, ev = [], al = [];
+  const add = (fecha, k, signo, monto, txt, medio) => { if (monto > 0.5) ev.push({ f: habil(fecha < hoy ? hoy : fecha), k, signo, monto, txt, medio: medio || '' }); };
+  let venP = 0, venC = 0, porAut = [], sinOcp = 0;
+  D.pagar.forEach((x) => { if (x.Estado === 'Pagada') return; const s = n(x.Total) - n(x.Pagado); if (x['Fecha de pago'] < hoy) venP++; if (x.Estado === 'Por autorizar') porAut.push(x); if (x.Estado === 'Falta OCP') sinOcp++; add(x['Fecha de pago'], 'pag', -1, s, x.Proveedor + (x['Categoría'] ? ' · ' + x['Categoría'] : ''), x['Medio de pago']); });
+  D.cobrar.forEach((x) => { if (x.Estado === 'Cobrada') return; const s = n(x.Total) - n(x.Cobrado) - n(x.Retenciones); if (x['Cobro esperado'] < hoy) { venC++; return; } add(x['Cobro esperado'], 'cob', 1, s, x.Cliente + (x['Orden de servicio'] ? ' · ' + x['Orden de servicio'] : ''), x['Medio de cobro']); });
+  let chVenc = 0, chPlazo = 0, aConf = 0;
+  (D.venc || []).forEach((x) => { if (x.Estado === 'A confirmar') aConf++; if (x.Estado === 'A vencer') add(x.Fecha, 'ven', -1, n(x.Importe), x.Concepto + (x.Cuota ? ' · cuota ' + x.Cuota + (x.De ? ' de ' + x.De : '') : ''), x.Medio); });
+  (D.chP || []).forEach((x) => { if (x.Estado !== 'A Pagar' || !x['Fecha de pago'] || x['Fecha de pago'] < mas(hoy, -30)) { chVenc++; return; } add(x['Fecha de pago'], 'che', -1, n(x.Importe), 'Cheque propio · ' + x.Proveedor + ' · N° ' + x['N° de cheque'], 'Débito en cuenta'); });
+  (D.chT || []).forEach((x) => { if (!x['Fecha de pago'] || (x['Plazo de depósito'] && x['Plazo de depósito'] < hoy)) { chPlazo++; return; } add(x['Fecha de pago'], 'che', 1, n(x.Importe), 'Cheque a depositar · ' + x.Cliente + ' · N° ' + x['N° de cheque'], 'Depósito'); });
+  const porDia = {}; ev.forEach((e) => (porDia[e.f] = porDia[e.f] || []).push(e));
+  const cfg = D.config || { saldo: 0, minimo: 0 }, dias = []; let s = cfg.saldo, d = habil(hoy);
+  for (let i = 0; i < 10; i++) { (porDia[d] || []).forEach((e) => s += e.signo * e.monto); dias.push({ f: d, saldo: s }); d = sigHabil(d, 1); }
+  const saldoDe = {}; dias.forEach((x) => saldoDe[x.f] = x.saldo);
+  const peor = dias.reduce((a, x) => x.saldo < a.saldo ? x : a, dias[0]);
+  const sem = dias.slice(0, 5).map((x) => x.f), suma = (sg) => ev.filter((e) => sem.includes(e.f) && e.signo === sg).reduce((a, e) => a + e.monto, 0);
+  if (peor.saldo < 0) al.push({ c: 'c-late', t: 'Saldo insuficiente el ' + fl(peor.f) + ': ' + $m(peor.saldo), ir: 'pos', dia: peor.f });
+  if (venP) al.push({ c: 'c-late', t: 'Facturas vencidas impagas: ' + venP, ir: 'pag', fk: ['pag', 'late'] });
+  if (venC) al.push({ c: 'c-late', t: 'Cobros vencidos: ' + venC, ir: 'cob', fk: ['cob', 'late'] });
+  if (porAut.length) al.push({ c: 'c-hoy', t: 'Facturas pendientes de autorización: ' + porAut.length, ir: 'aut' });
+  if (sinOcp) al.push({ c: 'c-sem', t: 'Facturas sin OCP asociada: ' + sinOcp, ir: 'pag', fk: ['pag', 'ocp'] });
+  if (chPlazo) al.push({ c: 'c-late', t: 'Cheques en cartera con plazo de depósito vencido: ' + chPlazo, ir: 'che', fk: ['chq', 'car'] });
+  if (chVenc) al.push({ c: 'c-sem', t: 'Cheques propios sin debitar hace más de 30 días: ' + chVenc, ir: 'che', fk: ['chq', 'ent'] });
+  if (aConf) al.push({ c: 'c-sem', t: 'Cuotas anteriores a confirmar si están pagas: ' + aConf, ir: 'ven' });
+  return { ev, porDia, dias, saldoDe, peor, al, porAut, egSem: suma(-1), inSem: suma(1), cfg, venP, venC };
+}
+const estSaldo = (v, min) => v < 0 ? ['c-late', 'Insuficiente'] : v < min ? ['c-sem', 'Bajo mínimo'] : ['c-ok', 'Suficiente'];
+function urg(f, hecho) {
+  const hoy = S.D.hoy; if (hecho) return `<span class="chip c-ok"><span class="dot"></span>${esc(hecho)}</span>`;
+  if (!f) return '<span class="chip c-gr">Sin fecha</span>';
+  const c = f < hoy ? ['c-late', 'Vencida ' + fc(f)] : f === hoy ? ['c-hoy', 'Hoy'] : f <= sigHabil(hoy, 4) ? ['c-sem', 'Esta semana · ' + fl(f)] : ['c-prox', fl(f)];
+  return `<span class="chip ${c[0]}"><span class="dot"></span>${c[1]}</span>`;
+}
+
+/* ====== Pantallas ====== */
+const NAV = { pos: 'Tablero de tesorería', pag: 'Facturas a pagar', cob: 'Facturas a cobrar', ven: 'Vencimientos y débitos', che: 'Cheques', aut: 'Autorizar pagos', pro: 'Proyección del mes siguiente', reg: 'Reglas de pago y cobro' };
+const SUB = { pos: 'Saldo bancario, calendario de vencimientos y alertas del día.', pag: 'Comprobantes de proveedores. Los pagos se realizan los viernes; los servicios básicos, a principio de mes.', cob: 'Comprobantes emitidos, con fecha de cobro esperada y seguimiento por cliente.', ven: 'Impuestos, planes de pago, sueldos, créditos y gastos bancarios programados.', che: 'Cheques propios entregados y cheques de terceros en cartera.', aut: 'Selección de pagos a autorizar, con impacto en el saldo proyectado.', pro: 'Ingresos y egresos previstos para el mes siguiente con la información cargada a la fecha.', reg: 'Condiciones por proveedor y cliente. Se aplican al cargar un comprobante.', cfp: 'Los datos del comprobante se toman del QR. Resta asociar la OCP y confirmar fecha y medio de pago.', cfc: 'Los datos se toman del QR de la factura emitida. Resta asociar la orden de servicio y confirmar las condiciones de cobro.', mov: 'Registro total o parcial, con el medio utilizado.', chq: 'Depósito en una cuenta propia o endoso a un tercero.' };
+const TIT = Object.assign({ cfp: 'Cargar factura', cfc: 'Cargar factura emitida', mov: 'Registrar', chq: 'Gestión de cheque en cartera' }, NAV);
+const esCon = () => S.D.perfil === 'con';
+const navs = () => esCon() ? ['cob', 'pag'] : Object.keys(NAV);
+function ir(p, ctx) { if (S.pant) S.hist.push({ p: S.pant, ctx: S.ctx }); S.pant = p; S.ctx = ctx || null; S.msg = null; render(); window.scrollTo(0, 0); }
+function volver() { const h = S.hist.pop(); if (h) { S.pant = h.p; S.ctx = h.ctx; S.msg = null; render(); } }
+const pills = (grupo, ops, cuenta) => ops.map(([k, t]) => `<button class="pill ${S.f[grupo] === k ? 'on' : ''}" data-a="filtro" data-g="${grupo}" data-k="${k}">${t}${cuenta ? ' · ' + cuenta(k) : ''}</button>`).join('');
+const coincide = (...v) => !S.q || v.join(' ').toLowerCase().includes(S.q.toLowerCase());
+const opt = (lista, sel) => lista.map((o) => `<option ${o === sel ? 'selected' : ''}>${esc(o)}</option>`).join('');
+const campo = (id, lbl, html) => `<div><label class="l" for="${id}">${lbl}</label>${html}</div>`;
+const inp = (id, lbl, val, extra) => campo(id, lbl, `<input class="fld" id="${id}" value="${esc(val ?? '')}" ${extra || ''}>`);
+
+function render() {
+  const a = $('#app');
+  if (API_URL.indexOf('http') !== 0) { a.innerHTML = `<div style="max-width:560px;margin:80px auto" class="card"><h2>Falta configurar el servicio</h2><p>En el archivo index.html hay que reemplazar el valor de API_URL por la URL de la aplicación web de Apps Script.</p></div>`; return; }
+  if (!S.D) { a.innerHTML = `<form id="login" style="max-width:380px;margin:90px auto;display:flex;flex-direction:column;gap:14px" class="card"><div class="row"><div class="logo">MCQ</div><div><h2>Tesorería</h2><div class="mut">Ingreso al sistema</div></div></div>${campo('clave', 'Clave de ingreso', '<input class="fld" id="clave" type="password" autocomplete="current-password" autofocus>')}${S.msg ? `<div class="msg ${S.msg.c}">${esc(S.msg.t)}</div>` : ''}<button class="btn pri" style="justify-content:center">${S.cargando ? 'Ingresando…' : 'Ingresar'}</button></form>`; return; }
+  const C = S.C = esCon() ? null : calc(), D = S.D;
+  const bd = { pag: C ? C.venP : 0, cob: C ? C.venC : 0, aut: C ? C.porAut.length : 0 };
+  const perfilTxt = { adm: 'Administración', tes: 'Tesorería', con: 'Contabilidad' }[D.perfil];
+  const cuerpo = (P[S.pant] || P.pos)();
+  const titulo = S.pant === 'mov' ? (S.ctx.tipo === 'pago' ? 'Registrar pago' : 'Registrar cobro') : TIT[S.pant];
+  a.innerHTML = `<div class="app"><nav aria-label="Secciones">
+    <div class="row"><div class="logo">MCQ</div><div><div style="font:700 17px Archivo,sans-serif;color:#fff">Tesorería</div><div style="font-size:12.5px;color:#aab1bd">${fl(D.hoy)}/${dt(D.hoy).getFullYear()}</div></div></div>
+    <div style="border:1px solid #353a44;border-radius:10px;padding:10px 12px;font-size:13px"><strong style="color:#fff">${esc(D.persona)}</strong> · ${perfilTxt}<br><button class="nv" data-a="salir" style="min-height:32px;padding:0;font-size:13px;text-decoration:underline">Cerrar sesión</button></div>
+    <div style="display:flex;flex-direction:column;gap:4px">${navs().map((k, i) => `<button class="nv ${S.pant === k ? 'on' : ''}" data-a="nav" data-k="${k}"><span style="flex:1">${NAV[k]}</span>${bd[k] ? `<span class="bd">${bd[k]}</span>` : ''}<span class="kbd">${i + 1}</span></button>`).join('')}</div>
+    <div id="estado" style="margin-top:auto;font-size:13px;color:#aab1bd"></div></nav>
+  <main><header class="row"><button class="btn" data-a="volver" ${S.hist.length ? '' : 'disabled'}>‹ Volver</button>
+    <div style="flex:1 1 260px;min-width:0"><div class="mut">Tesorería / ${titulo}</div><h1>${titulo}</h1></div>
+    <input class="fld" id="q" type="search" placeholder="Buscar proveedor o cliente…" aria-label="Buscar" value="${esc(S.q)}" style="flex:0 1 250px">
+    <button class="btn pri" data-a="${esCon() ? 'ircfc' : 'ircfp'}">${esCon() ? 'Cargar factura emitida' : 'Cargar factura'} <span class="kbd">N</span></button></header>
+    <p style="margin:-6px 0 0;color:#3d4654;font-size:14.5px">${SUB[S.pant] || ''}</p>${cuerpo}</main></div>
+  ${S.msg ? `<div class="msg toast ${S.msg.c}" role="status">${esc(S.msg.t)} <button data-a="cerrarmsg" class="btn sm" style="margin-left:8px">Cerrar</button></div>` : ''}`;
+  pintarEstado();
+}
+
+const P = {};
+P.pos = () => {
+  const C = S.C, D = S.D, cfg = C.cfg, es = estSaldo(C.peor.saldo, cfg.minimo), hoy = D.hoy;
+  if (!S.dia) S.dia = habil(hoy); if (!S.mes) S.mes = hoy.slice(0, 7);
+  const KL = { pag: 'A pagar', cob: 'A cobrar', ven: 'Vencimientos', che: 'Cheques' };
+  let celdas = [];
+  if (S.vista === 'mes') { const [y, m] = S.mes.split('-').map(Number); const p = new Date(y, m - 1, 1); for (let i = 1; i < (p.getDay() || 7) && i <= 5; i++) celdas.push(null); for (let d = new Date(p); d.getMonth() === m - 1; d.setDate(d.getDate() + 1)) if (d.getDay() % 6) celdas.push(iso(d)); if (p.getDay() === 6 || p.getDay() === 0) celdas = celdas.filter(Boolean); }
+  else { let d = dt(S.dia); d.setDate(d.getDate() - (d.getDay() - 1)); for (let i = 0; i < 5; i++) { celdas.push(iso(d)); d.setDate(d.getDate() + 1); } }
+  const titCal = S.vista === 'mes' ? MS[+S.mes.split('-')[1] - 1] + ' ' + S.mes.split('-')[0] : 'Semana del ' + fc(celdas[0]) + ' al ' + fc(celdas[4]);
+  const celda = (f) => { if (!f) return '<div class="day out"></div>'; const l = (C.porDia[f] || []).filter((e) => S.f.cal === 'todos' || S.f.cal === e.k); let lineas;
+    if (S.vista === 'mes') lineas = Object.keys(KL).map((k) => { const x = l.filter((e) => e.k === k); return x.length ? `<span class="ln k-${k}"><span class="dot"></span><span>${KL[k]} (${x.length})</span><span class="num">${$m(x.reduce((a, e) => a + e.monto, 0))}</span></span>` : ''; }).join('');
+    else lineas = l.slice(0, 8).map((e) => `<span class="ln k-${e.k}"><span class="dot"></span><span>${esc(e.txt)}</span><span class="num">${e.signo > 0 ? '+' : '−'} ${$m(e.monto)}</span></span>`).join('') + (l.length > 8 ? `<span class="mut">+${l.length - 8} más</span>` : '');
+    const sd = C.saldoDe[f], e2 = sd === undefined ? null : estSaldo(sd, cfg.minimo);
+    return `<button class="day ${S.dia === f ? 'on' : ''}" data-a="dia" data-k="${f}"><span class="row" style="justify-content:space-between;gap:6px"><span class="b">${f === hoy ? 'Hoy · ' : ''}${fc(f)}</span>${e2 ? `<span class="chip num ${e2[0]}" style="padding:2px 8px;font-size:12px">${$m(sd)}</span>` : ''}</span>${feriado(f) ? '<span class="chip c-gr">Feriado</span>' : ''}${lineas || (f < hoy || feriado(f) ? '' : '<span class="mut">Sin vencimientos</span>')}</button>`; };
+  const movs = C.porDia[S.dia] || [], en7 = C.dias.slice(0, 5).reduce((a, x) => a + (C.porDia[x.f] || []).length, 0), enMes = C.ev.filter((e) => e.f.slice(0, 7) === hoy.slice(0, 7)).length;
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    <div class="card kpi"><div class="mut b">Saldo en bancos</div><div class="v num">${$f(cfg.saldo)}</div><div class="mut">${cfg.saldoFecha ? 'Actualizado el ' + fc(cfg.saldoFecha) : 'Sin actualizar'} · mínimo ${$m(cfg.minimo)}</div><button class="btn sm" data-a="versaldo" style="margin-top:8px">Actualizar saldo</button>
+      <form id="fsaldo" class="hide" style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${inp('s_saldo', 'Saldo actual en bancos', '', 'inputmode="decimal"')}${inp('s_min', 'Mínimo de seguridad', cfg.minimo, 'inputmode="decimal"')}<button class="btn pri sm">Guardar</button></form></div>
+    <div class="card kpi"><div class="mut b">Egresos de la semana</div><div class="v num">${$m(C.egSem)}</div><div class="mut">Facturas, vencimientos y cheques propios</div></div>
+    <div class="card kpi"><div class="mut b">Ingresos de la semana</div><div class="v num">${$m(C.inSem)}</div><div class="mut">Cobros esperados y cheques a depositar</div></div>
+    <div class="card kpi ${es[0]}" style="border-color:currentColor"><div class="b" style="font-size:13px">Saldo mínimo proyectado · ${fl(C.peor.f)}</div><div class="v num">${$m(C.peor.saldo)}</div><div style="font-size:12.5px">${es[1]}</div></div>
+    <button class="card kpi c-dk" data-a="nav" data-k="aut" style="text-align:left;border-color:#15171c"><div class="b" style="font-size:13px;color:#d5d9e0">Pendientes de autorización</div><div class="v num">${C.porAut.length} facturas</div><div style="font-size:12.5px;color:#d5d9e0">${$f(C.porAut.reduce((a, x) => a + n(x.Total) - n(x.Pagado), 0))} · Ver detalle</div></button></div>
+  <section class="card"><div class="row" style="margin-bottom:10px"><button class="btn" data-a="cal" data-k="-1" aria-label="Período anterior">‹</button><h2 style="min-width:210px;text-align:center">${titCal}</h2><button class="btn" data-a="cal" data-k="1" aria-label="Período siguiente">›</button><button class="btn" data-a="cal" data-k="0">Hoy</button>
+      <button class="pill ${S.vista === 'mes' ? 'on' : ''}" data-a="vista" data-k="mes">Mes</button><button class="pill ${S.vista === 'sem' ? 'on' : ''}" data-a="vista" data-k="sem">Semana</button><span style="flex:1"></span>${pills('cal', [['todos', 'Todos']].concat(Object.entries(KL)))}</div>
+    <div class="row" style="margin-bottom:12px"><span class="chip c-late">Vencidos: ${C.venP + C.venC}</span><span class="chip c-sem">Próximos 7 días: ${en7}</span><span class="chip c-prox">Este mes: ${enMes}</span></div>
+    <div style="overflow-x:auto"><div class="cal" style="margin-bottom:8px;font-size:12px;font-weight:600;color:#566070;text-transform:uppercase"><div>Lunes</div><div>Martes</div><div>Miércoles</div><div>Jueves</div><div>Viernes</div></div><div class="cal">${celdas.map(celda).join('')}</div></div>
+    <div class="row mut" style="margin-top:12px"><span>Saldo bancario al cierre del día:</span><span class="chip c-ok">Suficiente</span><span class="chip c-sem">Bajo el mínimo de seguridad</span><span class="chip c-late">Insuficiente</span><span>Se proyecta para los próximos diez días hábiles.</span></div></section>
+  <div class="row" style="align-items:flex-start;gap:16px"><section class="card" style="flex:3 1 480px;min-width:0"><div class="row" style="margin-bottom:10px"><h2 style="flex:1">Movimientos del ${fl(S.dia)}</h2><button class="btn sm" data-a="irven">Agregar vencimiento</button></div>
+      ${movs.length ? movs.map((e) => `<div class="row" style="padding:10px 0;border-bottom:1px solid #eef0f3"><span class="chip ${e.signo > 0 ? 'c-ok' : 'c-gr'}">${KL[e.k]}</span><span style="flex:1 1 220px;font-weight:500">${esc(e.txt)}</span><span class="mut">${esc(e.medio)}</span><span class="num b" style="color:${e.signo > 0 ? '#17603a' : '#1a1d23'}">${e.signo > 0 ? '+' : '−'} ${$f(e.monto)}</span></div>`).join('') : '<p class="mut">No hay movimientos cargados para este día.</p>'}</section>
+    <section class="card" style="flex:2 1 320px;min-width:0"><h2 style="margin-bottom:10px">Alertas</h2><div style="display:flex;flex-direction:column;gap:8px">${C.al.length ? C.al.map((x, i) => `<button class="msg ${x.c}" data-a="alerta" data-k="${i}" style="border:1px solid currentColor;text-align:left;min-height:46px">${esc(x.t)} →</button>`).join('') : '<p class="mut">Sin alertas.</p>'}</div></section></div>`;
+};
+const EST = { 'Por autorizar': 'c-dk', 'Autorizada': 'c-prox', 'Pagada': 'c-ok', 'Falta OCP': 'c-late', 'Pendiente': 'c-gr', 'Cobrada': 'c-ok' };
+const fPag = { todas: () => true, por: (x) => x.Estado === 'Por autorizar', late: (x) => x.Estado !== 'Pagada' && x['Fecha de pago'] < S.D.hoy, aut: (x) => x.Estado === 'Autorizada', ocp: (x) => x.Estado === 'Falta OCP', pagadas: (x) => x.Estado === 'Pagada' };
+P.pag = () => {
+  const L = S.D.pagar.filter(fPag[S.f.pag]).filter((x) => coincide(x.Proveedor, x['Tipo y número'], x.OCP)).sort((a, b) => (a['Fecha de pago'] > b['Fecha de pago'] ? 1 : -1));
+  return `<div class="row">${pills('pag', [['todas', 'Todas'], ['por', 'Por autorizar'], ['aut', 'Autorizadas'], ['late', 'Vencidas'], ['ocp', 'Falta OCP'], ['pagadas', 'Pagadas']], (k) => S.D.pagar.filter(fPag[k]).length)}</div>
+  <div>Mostrando <strong>${L.length}</strong> facturas por <strong class="num">${$f(L.reduce((a, x) => a + n(x.Total) - n(x.Pagado), 0))}</strong> de saldo pendiente</div>
+  <div class="card tw"><table><thead><tr><th>Proveedor</th>${esCon() ? '' : '<th>Categoría</th><th>OCP</th>'}<th>Fecha de pago</th>${esCon() ? '' : '<th>Medio</th>'}<th class="r">Saldo</th><th>Estado</th>${esCon() ? '' : '<th>Acción</th>'}</tr></thead><tbody>
+  ${L.map((x) => { const s = n(x.Total) - n(x.Pagado), parcial = n(x.Pagado) > 0 && s > 0.5; return `<tr><td><div class="b">${esc(x.Proveedor)}</div><div class="mut">${esc(x['Tipo y número'])}</div></td>${esCon() ? '' : `<td>${esc(x['Categoría'])}</td><td>${x.OCP ? esc(x.OCP) : '<span style="color:#9b1c1c;font-weight:600">Sin asociar</span>'}</td>`}<td>${urg(x['Fecha de pago'], x.Estado === 'Pagada' ? 'Pagada' : '')}</td>${esCon() ? '' : `<td>${esc(x['Medio de pago'])}</td>`}<td class="num r"><div class="b">${$f(x.Estado === 'Pagada' ? n(x.Total) : s)}</div>${parcial ? `<div class="mut">Total ${$f(n(x.Total))}</div>` : ''}</td><td><span class="chip ${EST[x.Estado] || 'c-gr'}">${esc(x.Estado)}</span></td>${esCon() ? '' : `<td>${x.Estado === 'Autorizada' ? `<button class="btn sm" data-a="irmov" data-t="pago" data-k="${x.ID}">Registrar pago</button>` : x.Estado === 'Falta OCP' ? `<button class="btn sm" data-a="ocp" data-k="${x.ID}">Asociar OCP</button>` : x.Estado === 'Por autorizar' ? '<span class="mut">Requiere autorización</span>' : ''}</td>`}</tr>`; }).join('') || '<tr><td colspan="8" class="mut">No hay facturas para este filtro.</td></tr>'}</tbody></table></div>`;
+};
+const fCob = { todas: () => true, pend: (x) => x.Estado !== 'Cobrada', late: (x) => x.Estado !== 'Cobrada' && x['Cobro esperado'] < S.D.hoy, det: (x) => x['Requiere detalle'] === 'Sí' && x.Estado !== 'Cobrada', cobradas: (x) => x.Estado === 'Cobrada' };
+P.cob = () => {
+  const L = S.D.cobrar.filter(fCob[S.f.cob]).filter((x) => coincide(x.Cliente, x['Tipo y número'], x['Orden de servicio'])).sort((a, b) => (a['Cobro esperado'] > b['Cobro esperado'] ? 1 : -1));
+  return `<div class="row">${pills('cob', [['todas', 'Todas'], ['pend', 'Pendientes'], ['late', 'Vencidas'], ['det', 'Requieren detalle'], ['cobradas', 'Cobradas']], (k) => S.D.cobrar.filter(fCob[k]).length)}<span style="flex:1"></span><button class="btn" data-a="ircfc">Cargar factura emitida</button></div>
+  <div>Mostrando <strong>${L.length}</strong> facturas por <strong class="num">${$f(L.reduce((a, x) => a + n(x.Total) - n(x.Cobrado) - n(x.Retenciones), 0))}</strong> de saldo pendiente · plazo de cobro: 10 días desde la emisión</div>
+  <div class="card tw"><table><thead><tr><th>Cliente</th><th>Orden</th><th>Emitida</th><th>Cobro esperado</th><th>Medio de cobro</th><th class="r">Saldo</th><th>Seguimiento</th><th>Acción</th></tr></thead><tbody>
+  ${L.map((x) => { const s = n(x.Total) - n(x.Cobrado) - n(x.Retenciones), cob = x.Estado === 'Cobrada'; return `<tr><td><div class="b">${esc(x.Cliente)}</div><div class="mut">${esc(x['Tipo y número'])}</div></td><td>${esc(x['Orden de servicio'])}</td><td class="num">${fc(x.Fecha)}</td><td>${urg(x['Cobro esperado'], cob ? 'Cobrada' : '')}</td><td>${esc(x['Medio de cobro'])}</td><td class="num r"><div class="b">${$f(cob ? n(x.Total) : s)}</div>${!cob && n(x.Cobrado) + n(x.Retenciones) > 0 ? `<div class="mut">Total ${$f(n(x.Total))}</div>` : ''}</td><td><div class="b">${esc(x.Estado)}</div><div class="mut">${x['Requiere detalle'] === 'Sí' ? 'Requiere detalle' : 'Sin detalle'}${n(x.Retenciones) ? ' · Retenciones ' + $f(n(x.Retenciones)) : ''}</div></td><td>${cob ? '' : esCon() ? '<span class="mut">Cobro a cargo de Tesorería</span>' : `<button class="btn sm" data-a="irmov" data-t="cobro" data-k="${x.ID}">Registrar cobro</button>`}</td></tr>`; }).join('') || '<tr><td colspan="8" class="mut">No hay facturas para este filtro.</td></tr>'}</tbody></table></div>`;
+};
+const TV = ['Plan de pagos', 'Impuesto', 'Sueldos y cargas sociales', 'Crédito', 'Gasto bancario', 'Otro'];
+P.ven = () => {
+  const hoy = S.D.hoy, base = S.D.venc.filter((x) => S.verCumplidos || x.Estado !== 'Cumplido'), tipos = [...new Set(S.D.venc.map((x) => x.Tipo))];
+  const L = base.filter((x) => S.f.ven === 'todos' || x.Tipo === S.f.ven).filter((x) => coincide(x.Concepto, x.Tipo)).sort((a, b) => (a.Fecha > b.Fecha ? 1 : -1));
+  const I = S.imp;
+  return `<section class="card"><h2 style="margin-bottom:12px">Alta de vencimiento</h2><form id="fven" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end">
+    ${campo('v_tipo', 'Tipo', `<select class="fld" id="v_tipo">${opt(TV)}</select>`)}${inp('v_conc', 'Concepto', '', 'placeholder="Ej.: Plan de pagos IVA julio" required')}${inp('v_imp', 'Importe de la cuota', '', 'inputmode="decimal" required')}${inp('v_fecha', 'Primer vencimiento', S.ctx && S.ctx.fecha || hoy, 'type="date" required')}
+    ${campo('v_rep', 'Recurrencia', '<select class="fld" id="v_rep"><option value="1">Única vez</option><option value="m">Mensual</option></select>')}${inp('v_ci', 'Cuota inicial', '', 'inputmode="numeric" placeholder="Ej.: 1"')}${inp('v_cu', 'Última cuota', '', 'inputmode="numeric" placeholder="Ej.: 12"')}<button class="btn pri" style="justify-content:center">Guardar</button></form>
+    <div class="row mut" style="margin-top:12px"><span style="flex:1 1 300px">Con recurrencia mensual y cuotas inicial y última, se genera un vencimiento por cuota. Importación: columnas Categoria, Tipo, Entidad, Fecha, Monto, Estado, Notas.</span>
+      <label class="btn" style="position:relative;cursor:pointer"><input type="file" id="fimp" accept=".xlsx,.xls,.csv" style="position:absolute;inset:0;opacity:0;cursor:pointer">Importar desde Excel</label>
+      <label class="row" style="font-weight:600;min-height:44px;cursor:pointer"><input type="checkbox" id="vcump" ${S.verCumplidos ? 'checked' : ''} style="width:22px;height:22px">Mostrar cumplidos</label></div></section>
+  ${I ? `<section class="card" style="border-color:#15171c"><div class="row" style="margin-bottom:10px"><h2 style="flex:1">Vista previa de importación · ${esc(I.nombre)}</h2><span class="chip c-ok">Válidas: ${I.filas.filter((r) => r.st === 'ok').length}</span><span class="chip c-late">Con error: ${I.filas.filter((r) => r.st === 'err').length}</span><span class="chip c-gr">Omitidas: ${I.filas.filter((r) => r.st === 'om').length}</span></div>
+    <div class="tw" style="max-height:320px;overflow-y:auto;border:1px solid #e1e4ea;border-radius:10px"><table style="min-width:720px"><thead><tr><th>Resultado</th><th>Concepto</th><th>Fecha</th><th class="r">Importe</th><th>Observación</th></tr></thead><tbody>${I.filas.map((r) => `<tr><td><span class="chip ${{ ok: 'c-ok', err: 'c-late', om: 'c-gr' }[r.st]}">${{ ok: 'Válida', err: 'Error', om: 'Omitida' }[r.st]}</span></td><td class="b">${esc(r.concepto)}</td><td class="num">${fc(r.fecha)}</td><td class="num r">${r.importe ? $f(r.importe) : ''}</td><td class="mut">${esc(r.why)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="impno">Cancelar</button><button class="btn ok" data-a="impsi" ${I.filas.some((r) => r.st === 'ok') ? '' : 'disabled'}>Importar ${I.filas.filter((r) => r.st === 'ok').length} vencimientos</button></div></section>` : ''}
+  <div class="row">${pills('ven', [['todos', 'Todos']].concat(tipos.map((t) => [t, esc(t)])), (k) => base.filter((x) => k === 'todos' || x.Tipo === k).length)}</div>
+  <div class="card tw"><table><thead><tr><th>Tipo</th><th>Concepto</th><th>Fecha</th><th>Medio</th><th class="r">Importe</th><th>Acción</th></tr></thead><tbody>
+  ${L.map((x) => `<tr><td><span class="chip c-gr">${esc(x.Tipo)}</span></td><td><div class="b">${esc(x.Concepto)}${x.Cuota ? ' · cuota ' + esc(x.Cuota) + (x.De ? ' de ' + esc(x.De) : '') : ''}</div><div class="mut">${esc(x.Notas)}</div></td><td>${x.Estado === 'A confirmar' ? `<span class="chip c-sem">A confirmar · ${fc(x.Fecha)}</span>` : urg(x.Fecha, x.Estado === 'Cumplido' ? 'Cumplido ' + fc(x.Fecha) : '')}</td><td>${esc(x.Medio)}</td><td class="num r b">${$f(n(x.Importe))}</td><td><button class="btn sm" data-a="cumplido" data-k="${x.ID}" data-v="${x.Estado === 'Cumplido' ? '0' : '1'}">${x.Estado === 'Cumplido' ? 'Deshacer' : 'Marcar cumplido'}</button></td></tr>`).join('') || '<tr><td colspan="6" class="mut">No hay vencimientos para este filtro.</td></tr>'}</tbody></table></div>`;
+};
+P.che = () => {
+  const D = S.D, hoy = D.hoy, k = S.f.chq, suma = (l) => l.reduce((a, x) => a + n(x.Importe), 0);
+  const ent = D.chP.filter((x) => coincide(x.Proveedor, x['N° de cheque'])).sort((a, b) => (a['Fecha de pago'] > b['Fecha de pago'] ? 1 : -1)), car = D.chT.filter((x) => coincide(x.Cliente, x.Titular, x['N° de cheque'])).sort((a, b) => (a['Fecha de pago'] > b['Fecha de pago'] ? 1 : -1));
+  const vig = D.chP.filter((x) => x.Estado === 'A Pagar' && x['Fecha de pago'] >= mas(hoy, -30));
+  let tabla;
+  if (k === 'ent') tabla = `<table><thead><tr><th>Número</th><th>Banco</th><th>Beneficiario</th><th>Emisión</th><th>Fecha de pago</th><th>Factura</th><th class="r">Importe</th><th>Acción</th></tr></thead><tbody>${ent.map((x) => `<tr><td class="num b">${esc(x['N° de cheque'])}</td><td>${esc(x.Banco)}<div class="mut">${esc(x.Tipo)}</div></td><td class="b">${esc(x.Proveedor)}</td><td class="num">${fc(x['Fecha de salida'])}</td><td>${x['Fecha de pago'] && x['Fecha de pago'] < hoy ? `<span class="chip ${x['Fecha de pago'] < mas(hoy, -30) ? 'c-late' : 'c-hoy'}"><span class="dot"></span>Pendiente desde ${fc(x['Fecha de pago'])}</span>` : urg(x['Fecha de pago'])}</td><td>${esc(x['N° de factura'])}</td><td class="num r b">${$f(n(x.Importe))}</td><td><button class="btn sm" data-a="debitado" data-k="${x.ID}">Marcar debitado</button></td></tr>`).join('') || '<tr><td colspan="8" class="mut">No hay cheques propios pendientes de débito.</td></tr>'}</tbody></table>`;
+  else if (k === 'car') tabla = `<table><thead><tr><th>Número</th><th>Banco</th><th>Recibido de</th><th>Titular</th><th>Fecha de pago</th><th>Plazo de depósito</th><th class="r">Importe</th><th>Acción</th></tr></thead><tbody>${car.map((x) => { const venc = x['Plazo de depósito'] && x['Plazo de depósito'] < hoy; return `<tr><td class="num b">${esc(x['N° de cheque'])}</td><td>${esc(x.Banco)}<div class="mut">${esc(x.Tipo)}</div></td><td class="b">${esc(x.Cliente)}</td><td>${esc(x.Titular)}</td><td>${x['Fecha de pago'] && x['Fecha de pago'] <= hoy ? `<span class="chip c-hoy"><span class="dot"></span>Disponible desde ${fc(x['Fecha de pago'])}</span>` : urg(x['Fecha de pago'])}</td><td><span class="chip ${venc ? 'c-late' : 'c-gr'}">${venc ? 'Vencido ' : 'Hasta '}${fc(x['Plazo de depósito'])}</span></td><td class="num r b">${$f(n(x.Importe))}</td><td><div class="row" style="gap:6px"><button class="btn sm" data-a="irchq" data-t="dep" data-k="${x.ID}">Depositar</button><button class="btn sm" data-a="irchq" data-t="end" data-k="${x.ID}">Endosar</button></div></td></tr>`; }).join('') || '<tr><td colspan="8" class="mut">No hay cheques en cartera.</td></tr>'}</tbody></table>`;
+  else { const H = S.histo; tabla = `<form id="fhis" class="row" style="padding:14px"><select class="fld" id="h_tipo" style="flex:0 1 220px"><option value="T" ${H && H.tipo === 'T' ? 'selected' : ''}>Cheques de terceros</option><option value="P" ${H && H.tipo === 'P' ? 'selected' : ''}>Cheques propios</option></select><input class="fld" id="h_q" placeholder="Cliente, proveedor, número, destinatario o estado" value="${esc(H ? H.q : '')}" style="flex:1 1 260px"><button class="btn pri">Buscar</button></form>
+    ${H ? `<div style="padding:0 14px 10px" class="mut">${H.total} cheques encontrados${H.total > 300 ? ' · se muestran los 300 más recientes' : ''}</div><table><thead><tr><th>Número</th><th>Banco</th><th>${H.tipo === 'T' ? 'Recibido de' : 'Beneficiario'}</th><th>Fecha de pago</th><th class="r">Importe</th><th>Estado</th><th>${H.tipo === 'T' ? 'Destino' : 'Debitado'}</th></tr></thead><tbody>${H.filas.map((x) => `<tr><td class="num b">${esc(x['N° de cheque'])}</td><td>${esc(x.Banco)}</td><td class="b">${esc(x.Cliente || x.Proveedor)}</td><td class="num">${fc(x['Fecha de pago'])}</td><td class="num r b">${$f(n(x.Importe))}</td><td><span class="chip c-gr">${esc(x.Estado)}</span></td><td class="mut">${H.tipo === 'T' ? esc([x['Depositado en'], x['Destinatario del endoso']].filter(Boolean).join(' · ')) + ' ' + fc(x['Fecha de depósito o endoso']) : fc(x['Fecha debitado'])}</td></tr>`).join('')}</tbody></table>` : '<p class="mut" style="padding:0 14px 14px">El historial completo se consulta desde la base. Indicar un texto y presionar Buscar, o dejar vacío para ver los últimos 300.</p>'}`; }
+  return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr))"><div class="card kpi"><div class="mut b">Propios pendientes de débito</div><div class="v num">${$f(suma(vig))}</div><div class="mut">${vig.length} cheques emitidos${D.chP.length - vig.length ? ' · ' + (D.chP.length - vig.length) + ' sin debitar hace más de 30 días' : ''}</div></div><div class="card kpi"><div class="mut b">En cartera</div><div class="v num">${$f(suma(D.chT))}</div><div class="mut">${D.chT.length} cheques de terceros</div></div><div class="card kpi"><div class="mut b">Disponibles para depositar</div><div class="v num">${$f(suma(D.chT.filter((x) => x['Fecha de pago'] <= hoy && !(x['Plazo de depósito'] < hoy))))}</div><div class="mut">Con fecha de pago cumplida</div></div></div>
+  <div class="row">${pills('chq', [['ent', 'Entregados · ' + D.chP.length], ['car', 'En cartera · ' + D.chT.length], ['his', 'Historial']])}</div><div class="mut">Los cheques se generan al registrar un pago o un cobro. Desde la cartera se depositan en una cuenta propia o se endosan.</div><div class="card tw">${tabla}</div>`;
+};
+P.aut = () => {
+  const C = S.C, adm = S.D.perfil === 'adm', L = C.porAut.slice().sort((a, b) => (a['Fecha de pago'] > b['Fecha de pago'] ? 1 : -1)), ids = L.filter((x) => S.sel[x.ID]).map((x) => x.ID);
+  const tot = L.filter((x) => S.sel[x.ID]).reduce((a, x) => a + n(x.Total) - n(x.Pagado), 0), v1 = viernes(S.D.hoy), v2 = mas(v1, 7);
+  const sv = (f) => { const s = C.saldoDe[f]; if (s === undefined) return ''; const e = estSaldo(s, C.cfg.minimo); return `<div class="msg ${e[0]}">Saldo al cierre del ${fl(f)}: <span class="num">${$m(s)}</span></div>`; };
+  return `<div class="row" style="align-items:flex-start;gap:16px"><section class="card" style="flex:3 1 520px;min-width:0;padding:6px 16px">${L.map((x) => `<label class="row" style="padding:13px 0;border-bottom:1px solid #eef0f3;cursor:pointer"><input type="checkbox" data-sel="${x.ID}" ${S.sel[x.ID] ? 'checked' : ''} style="width:24px;height:24px;flex:none"><span style="flex:1 1 240px;min-width:0"><span class="b" style="font-size:15px;display:block">${esc(x.Proveedor)}</span><span class="mut">${esc([x['Categoría'], x.OCP, x['Medio de pago'], x.Concepto].filter(Boolean).join(' · '))}</span></span>${urg(x['Fecha de pago'])}<span class="num b" style="font-size:16px;min-width:120px;text-align:right">${$f(n(x.Total) - n(x.Pagado))}</span></label>`).join('') || '<p class="b" style="color:#17603a">No hay facturas pendientes de autorización.</p>'}</section>
+  <aside class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:10px"><div class="mut b">Seleccionadas: ${ids.length}</div><div class="num" style="font:700 28px Archivo,sans-serif">${$f(tot)}</div>${sv(v1)}${sv(v2)}
+    <button class="btn ok" data-a="autorizar" ${adm && ids.length ? '' : 'disabled'} style="justify-content:center">Autorizar seleccionadas</button><button class="btn" data-a="reprogramar" data-k="${mas(v1, 7)}" ${adm && ids.length ? '' : 'disabled'} style="justify-content:center">Reprogramar al ${fl(mas(v1, 7))}</button><button class="btn" data-a="seltodo" style="justify-content:center">Seleccionar todas</button>
+    <p class="mut" style="margin:0">${adm ? 'El saldo proyectado ya incluye estas facturas en su fecha de pago. Tesorería solo ejecuta pagos autorizados.' : 'Solo el perfil Administración puede autorizar o reprogramar pagos.'}</p></aside></div>`;
+};
+P.pro = () => {
+  const hoy = dt(S.D.hoy), y = hoy.getMonth() === 11 ? hoy.getFullYear() + 1 : hoy.getFullYear(), m = (hoy.getMonth() + 1) % 12, pre = y + '-' + String(m + 1).padStart(2, '0');
+  const E = S.C.ev.filter((e) => e.f.slice(0, 7) === pre), sem = {}; E.forEach((e) => { const d = dt(e.f); d.setDate(d.getDate() - (d.getDay() - 1)); const k = iso(d); sem[k] = sem[k] || { i: 0, e: 0 }; sem[k][e.signo > 0 ? 'i' : 'e'] += e.monto; });
+  const ks = Object.keys(sem).sort(), mx = Math.max(1, ...ks.map((k) => Math.max(sem[k].i, sem[k].e))), KL = { pag: 'Facturas de proveedores', ven: 'Vencimientos (planes, impuestos, sueldos, créditos)', che: 'Cheques propios', cob: 'Cobros esperados', chi: 'Cheques a depositar' };
+  const cat = {}; E.forEach((e) => { const k = e.k === 'che' && e.signo > 0 ? 'chi' : e.k; cat[k] = (cat[k] || 0) + e.monto; });
+  const ti = E.filter((e) => e.signo > 0).reduce((a, e) => a + e.monto, 0), te = E.filter((e) => e.signo < 0).reduce((a, e) => a + e.monto, 0);
+  return `<section class="card"><h2 style="margin-bottom:14px">${MS[m]} ${y}, semana por semana</h2>${ks.map((k) => `<div class="row" style="margin-bottom:12px"><div class="b" style="flex:0 0 130px">Semana del ${fc(k)}</div><div style="flex:1 1 320px;min-width:0"><div class="row" style="gap:8px"><div style="height:16px;border-radius:4px;background:#2f6fc4;width:${Math.round(sem[k].i / mx * 60)}%"></div><span class="num b" style="color:#1f4b8f;font-size:13px">Ingresos ${$m(sem[k].i)}</span></div><div class="row" style="gap:8px;margin-top:5px"><div style="height:16px;border-radius:4px;background:#8a93a3;width:${Math.round(sem[k].e / mx * 60)}%"></div><span class="num b" style="font-size:13px">Egresos ${$m(sem[k].e)}</span></div></div><span class="chip num ${sem[k].i - sem[k].e < 0 ? 'c-late' : 'c-ok'}">Neto ${$m(sem[k].i - sem[k].e)}</span></div>`).join('') || '<p class="mut">No hay movimientos cargados para el mes siguiente.</p>'}
+    <p class="mut">Total del mes: ingresos ${$m(ti)} · egresos ${$m(te)} · neto ${$m(ti - te)}. Incluye solo lo cargado a la fecha; no estima sueldos ni facturas futuras sin cargar.</p></section>
+  <div class="card tw"><table style="min-width:520px"><thead><tr><th>Concepto</th><th class="r">Importe</th></tr></thead><tbody>${Object.keys(KL).filter((k) => cat[k]).map((k) => `<tr><td class="b">${KL[k]}</td><td class="num r b" style="color:${k === 'cob' || k === 'chi' ? '#17603a' : '#1a1d23'}">${k === 'cob' || k === 'chi' ? '+' : '−'} ${$f(cat[k])}</td></tr>`).join('')}</tbody></table></div>`;
+};
+P.reg = () => `<div class="card tw"><table><thead><tr><th>Tipo</th><th>Razón social</th><th>CUIT</th><th>Fecha de pago o plazo</th><th>Medio</th><th>OCP obligatoria</th><th>Requiere detalle</th></tr></thead><tbody>${S.D.reglas.filter((x) => coincide(x['Razón social'])).map((x) => `<tr><td><span class="chip c-gr">${esc(x['Tipo (Proveedor / Cliente)'])}</span></td><td class="b">${esc(x['Razón social'])}</td><td class="num">${esc(x.CUIT)}</td><td>${esc(x['Fecha de pago o plazo'])}</td><td>${esc(x.Medio)}</td><td>${esc(x['OCP obligatoria'])}</td><td>${esc(x['Requiere detalle'])}</td></tr>`).join('') || '<tr><td colspan="7" class="mut">Todavía no hay reglas cargadas.</td></tr>'}</tbody></table></div><p class="mut">Las reglas se cargan en la pestaña “Reglas” de la planilla Base Tesorería MCQ. Sin regla, la fecha de pago sugerida es el viernes siguiente y el cobro esperado, a 10 días.</p>`;
+const MEDIOS_P = ['Transferencia', 'Cheque propio', 'E-cheq propio', 'Cheque de tercero (endoso)', 'Débito en cuenta', 'Efectivo'], MEDIOS_C = ['Transferencia', 'Cheque', 'E-cheq', 'Efectivo'];
+const zonaQR = (txt) => `<section class="card" style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:12px"><h2>1 · Lectura del QR</h2><label style="border:2px dashed #8a93a3;border-radius:12px;padding:24px 16px;text-align:center;background:#f7f8fa;cursor:pointer;display:block;position:relative"><input type="file" id="fqr" accept="application/pdf,image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer"><span class="b" style="font-size:15px;display:block">${txt}</span><span class="mut">PDF o imagen. Desde el celular, se puede usar la cámara.</span></label><div id="qrmsg">${S.qr ? `<div class="msg ${S.qr.c}">${esc(S.qr.t)}</div>` : '<div class="mut">Si el comprobante no tiene QR, los datos se completan a mano.</div>'}</div></section>`;
+P.cfp = () => {
+  const d = S.ctx || {}, hoy = S.D.hoy, cats = [...new Set(S.D.pagar.map((x) => x['Categoría']).filter(Boolean))];
+  return `<div class="row" style="align-items:flex-start;gap:16px">${zonaQR('Seleccionar la factura del proveedor')}<form id="fcfp" class="card" style="flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px"><h2>2 · Datos del comprobante, imputación y pago</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    ${inp('p_prov', 'Proveedor', d.proveedor, 'required')}${inp('p_cuit', 'CUIT', d.cuit)}${inp('p_comp', 'Tipo y número', d.comp, 'placeholder="Factura A 0004-00018907"')}${inp('p_fecha', 'Fecha del comprobante', d.fecha || hoy, 'type="date"')}${inp('p_total', 'Total', d.total, 'inputmode="decimal" required')}${inp('p_cae', 'CAE', d.cae)}
+    ${inp('p_neto', 'Neto gravado (no incluido en el QR)', '', 'inputmode="decimal"')}${inp('p_iva', 'IVA y percepciones (no incluidos en el QR)', '', 'inputmode="decimal"')}${inp('p_ocp', 'Orden de compra (OCP)', '', 'placeholder="Ej.: OCP-1499 · “No aplica” en servicios"')}
+    ${campo('p_cat', 'Categoría', `<input class="fld" id="p_cat" list="cats"><datalist id="cats">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>`)}${inp('p_conc', 'Concepto', '')}${inp('p_fpago', 'Fecha de pago', d.fechaPago || viernes(hoy), 'type="date" required')}${campo('p_medio', 'Medio de pago', `<select class="fld" id="p_medio">${opt(['Transferencia', 'Cheque', 'E-cheq', 'Débito en cuenta'], d.medio)}</select>`)}</div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="volver">Cancelar <span class="kbd">Esc</span></button><button class="btn pri">Guardar</button></div><p class="mut" style="margin:0">Sin OCP, la factura queda en “Falta OCP” y no puede autorizarse. Con OCP, queda “Por autorizar”.</p></form></div>`;
+};
+P.cfc = () => {
+  const d = S.ctx || {}, hoy = S.D.hoy;
+  return `<div class="row" style="align-items:flex-start;gap:16px">${zonaQR('Seleccionar la factura emitida')}<form id="fcfc" class="card" style="flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:14px"><h2>2 · Datos del comprobante y condiciones de cobro</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+    ${inp('c_cli', 'Cliente', d.cliente, 'required')}${inp('c_cuit', 'CUIT del cliente', d.cuit)}${inp('c_comp', 'Tipo y número', d.comp)}${inp('c_fecha', 'Fecha de emisión', d.fecha || hoy, 'type="date"')}${inp('c_total', 'Total', d.total, 'inputmode="decimal" required')}${inp('c_cae', 'CAE', d.cae)}${inp('c_neto', 'Neto gravado (no incluido en el QR)', '', 'inputmode="decimal"')}${inp('c_os', 'Orden de servicio', '')}
+    ${inp('c_cobro', 'Cobro esperado', d.cobro || habil(mas(d.fecha || hoy, 10)), 'type="date" required')}${campo('c_medio', 'Medio de cobro', `<select class="fld" id="c_medio">${opt(MEDIOS_C, d.medio)}</select>`)}${campo('c_det', 'Detalle para el cliente', `<select class="fld" id="c_det"><option value="">No requiere</option><option value="1" ${d.detalle ? 'selected' : ''}>Requiere detalle</option></select>`)}</div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="volver">Cancelar <span class="kbd">Esc</span></button><button class="btn pri">Guardar</button></div></form></div>`;
+};
+P.mov = () => {
+  const pago = S.ctx.tipo === 'pago', x = (pago ? S.D.pagar : S.D.cobrar).find((r) => r.ID === S.ctx.id); if (!x) return '<p class="mut">El comprobante ya no está disponible.</p>';
+  const saldo = pago ? n(x.Total) - n(x.Pagado) : n(x.Total) - n(x.Cobrado) - n(x.Retenciones), cu = S.D.config.cuentas, hoy = S.D.hoy;
+  const medioDef = pago ? ({ 'Cheque': 'Cheque propio', 'E-cheq': 'E-cheq propio' }[x['Medio de pago']] || x['Medio de pago']) : x['Medio de cobro'];
+  return `<div class="row" style="align-items:flex-start;gap:16px"><section class="card" style="flex:1 1 300px;min-width:0"><h2 style="margin-bottom:12px">Comprobante</h2><dl><dt>${pago ? 'Proveedor' : 'Cliente'}</dt><dd>${esc(pago ? x.Proveedor : x.Cliente)}</dd><dt>Número</dt><dd class="num">${esc(x['Tipo y número'])}</dd><dt>Asociado a</dt><dd>${esc(pago ? x.OCP : x['Orden de servicio'])}</dd><dt>Importe total</dt><dd class="num">${$f(n(x.Total))}</dd><dt>Saldo pendiente</dt><dd class="num" style="font-size:18px">${$f(saldo)}</dd></dl></section>
+  <form id="fmov" class="card" style="flex:2 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px"><h2>${pago ? 'Registro de pago' : 'Registro de cobro'} · ${fc(hoy)}</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    ${campo('m_medio', pago ? 'Medio de pago' : 'Medio de cobro', `<select class="fld" id="m_medio">${opt(pago ? MEDIOS_P : MEDIOS_C, medioDef)}</select>`)}<div id="z_imp">${inp('m_imp', pago ? 'Importe a pagar' : 'Importe cobrado', String(Math.round(saldo * 100) / 100).replace('.', ','), 'inputmode="decimal"')}</div>
+    ${pago ? '' : inp('m_ret', 'Retenciones sufridas', '', 'inputmode="decimal" placeholder="0"') + campo('m_cret', 'Concepto de la retención', `<select class="fld" id="m_cret">${opt(['', 'Ganancias', 'Ingresos Brutos', 'IVA', 'SUSS', 'Varias'])}</select>`)}<div id="z_cta">${campo('m_cta', 'Cuenta bancaria', `<select class="fld" id="m_cta">${opt(cu)}</select>`)}</div></div>
+    <div id="z_chq" class="card hide" style="background:#f7f8fa"><div class="b" style="margin-bottom:10px">Datos del cheque · ${pago ? 'se registra en Cheques entregados' : 'ingresa a Cheques en cartera'}</div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${inp('m_nro', 'Número de cheque', '')}${inp('m_banco', 'Banco', '')}${pago ? '' : inp('m_tit', 'Titular del cheque', x.Cliente)}${inp('m_fch', 'Fecha de pago del cheque', hoy, 'type="date"')}</div></div>
+    <div id="z_end" class="card hide" style="background:#f7f8fa"><div class="b" style="margin-bottom:10px">Cheque en cartera a endosar</div>${S.D.chT.length ? `<select class="fld" id="m_end">${S.D.chT.map((c) => `<option value="${c.ID}">N° ${esc(c['N° de cheque'])} · ${esc(c.Cliente)} · ${fc(c['Fecha de pago'])} · ${$f(n(c.Importe))}</option>`).join('')}</select><p class="mut" style="margin:8px 0 0">Se aplica el importe del cheque hasta cubrir el saldo; la diferencia queda pendiente.</p>` : '<p class="mut">No hay cheques en cartera.</p>'}</div>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="volver">Cancelar <span class="kbd">Esc</span></button><button class="btn ok">${pago ? 'Confirmar pago' : 'Confirmar cobro'}</button></div>
+    <p class="mut" style="margin:0">${pago ? 'Un pago parcial deja la factura abierta por el saldo.' : 'Las retenciones cancelan saldo sin ingreso bancario. Un cobro parcial deja la factura abierta por el saldo.'} Las transferencias y los débitos actualizan el saldo en bancos al confirmar; un cheque lo hace al debitarse o depositarse.</p></form></div>`;
+};
+P.chq = () => {
+  const c = S.D.chT.find((r) => r.ID === S.ctx.id); if (!c) return '<p class="mut">El cheque ya no está en cartera.</p>';
+  const dep = S.ctx.tipo === 'dep', fa = S.D.pagar.filter((x) => x.Estado === 'Autorizada');
+  return `<div class="row" style="align-items:flex-start;gap:16px"><section class="card" style="flex:1 1 300px;min-width:0"><h2 style="margin-bottom:12px">Cheque</h2><dl><dt>Número</dt><dd class="num">${esc(c['N° de cheque'])}</dd><dt>Banco</dt><dd>${esc(c.Banco)} · ${esc(c.Tipo)}</dd><dt>Recibido de</dt><dd>${esc(c.Cliente)}</dd><dt>Titular</dt><dd>${esc(c.Titular)}</dd><dt>Fecha de pago</dt><dd class="num">${fc(c['Fecha de pago'])}</dd><dt>Plazo de depósito</dt><dd class="num">${fc(c['Plazo de depósito'])}</dd><dt>Importe</dt><dd class="num" style="font-size:18px">${$f(n(c.Importe))}</dd></dl></section>
+  <form id="fchq" class="card" style="flex:2 1 480px;min-width:0;display:flex;flex-direction:column;gap:14px"><div class="row"><button type="button" class="pill ${dep ? 'on' : ''}" data-a="chqtipo" data-k="dep">Depositar en cuenta propia</button><button type="button" class="pill ${dep ? '' : 'on'}" data-a="chqtipo" data-k="end">Endosar a un tercero</button></div>
+    ${dep ? `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${campo('q_cta', 'Cuenta de depósito', `<select class="fld" id="q_cta">${opt(S.D.config.cuentas)}</select>`)}${inp('q_fecha', 'Fecha de depósito', S.D.hoy, 'type="date"')}</div><p class="mut" style="margin:0">Al depositar, el cheque sale de la cartera y su importe se suma al saldo en bancos.</p>`
+      : `${campo('q_fac', 'Aplicar a una factura autorizada', `<select class="fld" id="q_fac"><option value="">Sin factura cargada</option>${fa.map((x) => `<option value="${x.ID}">${esc(x.Proveedor)} · ${esc(x['Tipo y número'])} · saldo ${$f(n(x.Total) - n(x.Pagado))}</option>`).join('')}</select>`)}${inp('q_dest', 'Otro destinatario (si no se aplica a una factura)', '', 'placeholder="Razón social"')}`}
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-a="volver">Cancelar <span class="kbd">Esc</span></button><button class="btn ok">${dep ? 'Confirmar depósito' : 'Confirmar endoso'}</button></div></form></div>`;
+};
+
+/* ====== Lectura de QR (ARCA/AFIP) ====== */
+const TCMP = { 1: 'Factura A', 2: 'Nota de débito A', 3: 'Nota de crédito A', 6: 'Factura B', 7: 'Nota de débito B', 8: 'Nota de crédito B', 11: 'Factura C', 12: 'Nota de débito C', 13: 'Nota de crédito C', 51: 'Factura M', 201: 'Factura de crédito A', 206: 'Factura de crédito B', 211: 'Factura de crédito C' };
+function buscarQR(cv) {
+  const g = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height, zonas = [[0, 0, W, H]];
+  [2, 3].forEach((k) => { const w = W / k, h = H / k; for (let y = 0; y + h / 2 < H; y += h / 2) for (let x = 0; x + w / 2 < W; x += w / 2) zonas.push([x, y, Math.min(w, W - x), Math.min(h, H - y)]); });
+  for (const z of zonas) { const d = g.getImageData(z[0], z[1], z[2], z[3]), r = window.jsQR(d.data, d.width, d.height); if (r && r.data) return r.data; }
+  return null;
+}
+async function leerArchivoQR(file) {
+  const cv = document.createElement('canvas');
+  if (file.type === 'application/pdf') {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.PDF_WORKER || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    for (let i = 1; i <= Math.min(pdf.numPages, 3); i++) { const pg = await pdf.getPage(i), vp = pg.getViewport({ scale: 2.5 }); cv.width = vp.width; cv.height = vp.height; await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; const t = buscarQR(cv); if (t) return t; }
+    return null;
+  }
+  const img = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(img.width, img.height)); cv.width = img.width * k; cv.height = img.height * k; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return buscarQR(cv);
+}
+function interpretarQR(txt) {
+  const m = /[?&]p=([^&]+)/.exec(txt); if (!m) return null;
+  let b = decodeURIComponent(m[1]).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+  const j = JSON.parse(decodeURIComponent(escape(atob(b))));
+  return { fecha: j.fecha, emisor: String(j.cuit || ''), receptor: String(j.nroDocRec || ''), comp: (TCMP[j.tipoCmp] || 'Comprobante ' + j.tipoCmp) + ' ' + String(j.ptoVta).padStart(4, '0') + '-' + String(j.nroCmp).padStart(8, '0'), total: j.importe, cae: String(j.codAut || '') };
+}
+const cuitF = (c) => c.length === 11 ? c.slice(0, 2) + '-' + c.slice(2, 10) + '-' + c.slice(10) : c;
+function nombrePorCuit(cuit, lista, campo) { const f = (s) => String(s).replace(/\D/g, ''); const r = S.D.reglas && S.D.reglas.find((x) => f(x.CUIT) === cuit); if (r) return r['Razón social']; const a = lista.find((x) => f(x.CUIT) === cuit); return a ? a[campo] : ''; }
+async function cargarQR(file) {
+  const pago = S.pant === 'cfp'; S.qr = { c: 'c-gr', t: 'Leyendo el comprobante…' }; $('#qrmsg').innerHTML = `<div class="msg c-gr">Leyendo el comprobante…</div>`;
+  try {
+    const txt = await leerArchivoQR(file), q = txt && interpretarQR(txt);
+    if (!q) { S.qr = { c: 'c-sem', t: 'No se encontró un QR fiscal en el archivo. Completar los datos a mano.' }; render(); return; }
+    const mio = pago ? q.receptor : q.emisor, otro = pago ? q.emisor : q.receptor, ok = mio === CUIT_MCQ;
+    const base = { fecha: q.fecha, cuit: cuitF(otro), comp: q.comp, total: String(q.total).replace('.', ','), cae: q.cae };
+    if (pago) { const reg = S.D.reglas.find((x) => String(x.CUIT).replace(/\D/g, '') === otro); S.ctx = Object.assign(base, { proveedor: nombrePorCuit(otro, S.D.pagar, 'Proveedor'), medio: reg && reg.Medio || undefined }); }
+    else S.ctx = Object.assign(base, { cliente: nombrePorCuit(otro, S.D.cobrar, 'Cliente'), cobro: habil(mas(q.fecha, 10)) });
+    S.qr = ok ? { c: 'c-ok', t: 'QR leído · ' + (pago ? 'Receptor' : 'Emisor') + ' verificado: MCQ SA (' + cuitF(CUIT_MCQ) + ')' } : { c: 'c-late', t: 'QR leído, pero el ' + (pago ? 'receptor' : 'emisor') + ' del comprobante no es MCQ SA (' + cuitF(mio) + '). Verificar antes de guardar.' };
+  } catch (e) { S.qr = { c: 'c-late', t: 'No se pudo leer el archivo: ' + e.message }; }
+  render();
+}
+
+/* ====== Importación de vencimientos desde Excel ====== */
+function leerExcel(file) {
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const wb = window.XLSX.read(new Uint8Array(fr.result), { type: 'array', raw: true }), nk = (k) => String(k).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), filas = [];
+      const fecha = (v) => { if (typeof v === 'number') { const p = window.XLSX.SSF.parse_date_code(Math.floor(v + 0.001)); return p ? iso(new Date(p.y, p.m - 1, p.d)) : null; } const t = String(v || '').trim(); let r = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(t); if (r && +r[2] <= 12 && +r[1] <= 31) return iso(new Date(+r[3], +r[2] - 1, +r[1])); r = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t); return r ? iso(new Date(+r[1], +r[2] - 1, +r[3])) : null; };
+      wb.SheetNames.forEach((sn) => window.XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }).forEach((raw) => {
+        const r = {}; Object.keys(raw).forEach((k) => r[nk(k)] = raw[k]);
+        const tipo = String(r.tipo || '').trim(), ent = String(r.entidad || '').trim(); if (!tipo && !ent && !r.fecha && !r.monto) return;
+        const f = fecha(r.fecha), imp = n(r.monto), todo = nk((r.categoria || sn) + ' ' + tipo + ' ' + ent), cu = /cuota\s+(\d+)\s+de\s+(\d+)/i.exec(String(r.notas || ''));
+        const row = { concepto: ent || tipo, tipo: /credit|prestamo/.test(todo) ? 'Crédito' : /plan/.test(todo) ? 'Plan de pagos' : /sueldo|carga|931/.test(todo) ? 'Sueldos y cargas sociales' : 'Otro', fecha: f || String(r.fecha || ''), importe: imp, cuota: cu ? cu[1] : '', de: cu ? cu[2] : '', notas: cu ? '' : String(r.notas || ''), st: 'ok', why: '' };
+        if (!tipo) { row.st = 'err'; row.why = 'Falta el tipo'; } else if (!f) { row.st = 'err'; row.why = 'Fecha inválida'; } else if (!(imp > 0)) { row.st = 'om'; row.why = 'Sin importe: no es un vencimiento de tesorería'; } else if (/^pag/.test(nk(r.estado || ''))) { row.st = 'om'; row.why = 'Figura como paga'; } else if (S.D.venc.some((x) => x.Fecha === f && Math.abs(n(x.Importe) - imp) < 1)) { row.st = 'om'; row.why = 'Posible duplicado: mismo día e importe ya cargados'; }
+        filas.push(row);
+      }));
+      S.imp = { nombre: file.name, filas };
+    } catch (e) { S.imp = { nombre: file.name, filas: [{ concepto: 'No se pudo leer el archivo', fecha: '', importe: 0, st: 'err', why: 'Usar .xlsx o .csv con las columnas indicadas.' }] }; }
+    render();
+  };
+  fr.readAsArrayBuffer(file);
+}
+
+/* ====== Eventos ====== */
+const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+const ACC = {
+  nav: (b) => { S.hist = []; S.pant = ''; ir(b.dataset.k); }, volver, salir: () => { sessionStorage.removeItem('tes_clave'); S.clave = ''; S.D = null; S.msg = null; render(); }, cerrarmsg: () => { S.msg = null; render(); },
+  filtro: (b) => { S.f[b.dataset.g] = b.dataset.k; render(); }, dia: (b) => { S.dia = b.dataset.k; render(); }, vista: (b) => { S.vista = b.dataset.k; render(); },
+  cal: (b) => { const k = +b.dataset.k, hoy = S.D.hoy; if (!k) { S.dia = habil(hoy); S.mes = hoy.slice(0, 7); } else if (S.vista === 'mes') { const [y, m] = S.mes.split('-').map(Number), d = new Date(y, m - 1 + k, 1); S.mes = iso(d).slice(0, 7); } else { S.dia = habil(mas(S.dia, 7 * k)); S.mes = S.dia.slice(0, 7); } render(); },
+  alerta: (b) => { const a = S.C.al[+b.dataset.k]; if (a.fk) S.f[a.fk[0]] = a.fk[1]; if (a.dia) { S.dia = a.dia; S.mes = a.dia.slice(0, 7); render(); } else ir(a.ir); },
+  versaldo: () => $('#fsaldo').classList.toggle('hide'), ircfp: () => { S.qr = null; ir('cfp'); }, ircfc: () => { S.qr = null; ir('cfc'); }, irven: () => ir('ven', { fecha: S.dia }),
+  irmov: (b) => ir('mov', { tipo: b.dataset.t, id: b.dataset.k }), irchq: (b) => ir('chq', { tipo: b.dataset.t, id: b.dataset.k }), chqtipo: (b) => { S.ctx.tipo = b.dataset.k; render(); },
+  ocp: (b) => { const o = prompt('Número de OCP (o “No aplica” si es un servicio):'); if (o && o.trim()) hacer('asociarOcp', { id: b.dataset.k, ocp: o.trim() }, 'OCP asociada. La factura quedó pendiente de autorización.'); },
+  seltodo: () => { S.C.porAut.forEach((x) => S.sel[x.ID] = true); render(); },
+  autorizar: () => { const ids = Object.keys(S.sel).filter((k) => S.sel[k]); S.sel = {}; hacer('autorizar', { ids }, 'Pagos autorizados: ' + ids.length + '.'); },
+  reprogramar: (b) => { const ids = Object.keys(S.sel).filter((k) => S.sel[k]); S.sel = {}; hacer('reprogramar', { ids, fecha: b.dataset.k }, 'Pagos reprogramados: ' + ids.length + '.'); },
+  cumplido: (b) => hacer('cumplido', { id: b.dataset.k, valor: b.dataset.v === '1' }, b.dataset.v === '1' ? 'Vencimiento cumplido. Se descontó del saldo en bancos.' : 'Vencimiento reabierto.'),
+  debitado: (b) => { if (confirm('¿Confirmar que el cheque ya fue debitado de la cuenta? Se descuenta del saldo en bancos.')) hacer('debitado', { id: b.dataset.k }, 'Cheque marcado como debitado.'); },
+  impno: () => { S.imp = null; render(); }, impsi: () => { const items = S.imp.filas.filter((r) => r.st === 'ok'); S.imp = null; hacer('vencimientos', { items }, 'Vencimientos importados: ' + items.length + '.'); }
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && ACC[b.dataset.a]) ACC[b.dataset.a](b); });
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.sel) { S.sel[t.dataset.sel] = t.checked; render(); }
+  else if (t.id === 'vcump') { S.verCumplidos = t.checked; render(); }
+  else if (t.id === 'fimp' && t.files[0]) leerExcel(t.files[0]);
+  else if (t.id === 'fqr' && t.files[0]) cargarQR(t.files[0]);
+  else if (t.id === 'm_medio') ajustarMedio();
+});
+function ajustarMedio() { const m = v('m_medio'), chq = /^(Cheque propio|E-cheq propio|Cheque|E-cheq)$/.test(m), end = m.indexOf('endoso') >= 0; $('#z_chq').classList.toggle('hide', !chq); $('#z_end').classList.toggle('hide', !end); $('#z_imp').classList.toggle('hide', end); $('#z_cta').classList.toggle('hide', end || m === 'Efectivo'); }
+let tq; document.addEventListener('input', (e) => { if (e.target.id === 'q') { clearTimeout(tq); tq = setTimeout(() => { S.q = e.target.value; render(); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); } });
+document.addEventListener('submit', async (e) => {
+  e.preventDefault(); const id = e.target.id;
+  if (id === 'login') { S.clave = v('clave'); try { S.D = await api('cargar'); sessionStorage.setItem('tes_clave', S.clave); S.msg = null; S.hist = []; S.pant = esCon() ? 'cob' : 'pos'; } catch (er) { S.msg = { t: er.message, c: 'c-late' }; S.clave = ''; } render(); }
+  else if (id === 'fsaldo') hacer('saldo', { saldo: n(v('s_saldo')), minimo: n(v('s_min')) }, 'Saldo en bancos actualizado.');
+  else if (id === 'fcfp') hacer('facturaPagar', { proveedor: v('p_prov'), cuit: v('p_cuit'), comp: v('p_comp'), fecha: v('p_fecha'), total: n(v('p_total')), cae: v('p_cae'), neto: n(v('p_neto')) || '', iva: n(v('p_iva')) || '', ocp: v('p_ocp'), categoria: v('p_cat'), concepto: v('p_conc'), fechaPago: v('p_fpago'), medio: v('p_medio') }, 'Factura cargada.', 'pag');
+  else if (id === 'fcfc') hacer('facturaCobrar', { cliente: v('c_cli'), cuit: v('c_cuit'), comp: v('c_comp'), fecha: v('c_fecha'), total: n(v('c_total')), cae: v('c_cae'), neto: n(v('c_neto')) || '', os: v('c_os'), cobro: v('c_cobro'), medio: v('c_medio'), detalle: !!v('c_det') }, 'Factura emitida cargada.', 'cob');
+  else if (id === 'fmov') {
+    const pago = S.ctx.tipo === 'pago', m = v('m_medio'), d = { id: S.ctx.id, medio: m, importe: n(v('m_imp')), cuenta: v('m_cta') };
+    if (/^(Cheque propio|E-cheq propio|Cheque|E-cheq)$/.test(m)) { d.cheque = { nro: v('m_nro'), banco: v('m_banco'), fechaPago: v('m_fch'), tipo: m.indexOf('E-') === 0 ? 'E-cheq' : 'Físico', titular: v('m_tit') }; if (!d.cheque.nro) { S.msg = { t: 'Indicar el número de cheque.', c: 'c-late' }; render(); return; } }
+    if (m.indexOf('endoso') >= 0) d.endosoId = v('m_end');
+    if (!pago) { d.retenciones = n(v('m_ret')); d.conceptoRet = v('m_cret'); }
+    hacer(pago ? 'pago' : 'cobro', d, pago ? 'Pago registrado.' : 'Cobro registrado.', pago ? 'pag' : 'cob');
+  }
+  else if (id === 'fchq') { if (S.ctx.tipo === 'dep') hacer('depositar', { id: S.ctx.id, cuenta: v('q_cta'), fecha: v('q_fecha') }, 'Depósito registrado.', 'che'); else hacer('endosar', { id: S.ctx.id, facturaId: v('q_fac'), destinatario: v('q_dest') }, 'Endoso registrado.', 'che'); }
+  else if (id === 'fven') {
+    const f0 = v('v_fecha'), ci = parseInt(v('v_ci'), 10) || 0, cu = parseInt(v('v_cu'), 10) || 0, rep = v('v_rep') === 'm', cant = rep ? (ci && cu ? cu - ci + 1 : 12) : 1, items = [], d0 = dt(f0);
+    for (let k = 0; k < cant; k++) { const ult = new Date(d0.getFullYear(), d0.getMonth() + k + 1, 0).getDate(), d = new Date(d0.getFullYear(), d0.getMonth() + k, Math.min(d0.getDate(), ult)); items.push({ tipo: v('v_tipo'), concepto: v('v_conc'), importe: n(v('v_imp')), fecha: iso(d), cuota: ci ? ci + k : '', de: cu || '' }); }
+    if (cant < 1 || !items[0].importe) { S.msg = { t: 'Revisar el importe y las cuotas.', c: 'c-late' }; render(); return; }
+    hacer('vencimientos', { items }, 'Vencimientos cargados: ' + items.length + '.');
+  }
+  else if (id === 'fhis') { try { const r = await api('historial', { tipo: v('h_tipo'), q: v('h_q') }); S.histo = Object.assign(r, { tipo: v('h_tipo'), q: v('h_q') }); } catch (er) { S.msg = { t: er.message, c: 'c-late' }; } render(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (!S.D || e.ctrlKey || e.metaKey || e.altKey) return; const enCampo = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if (e.key === 'Escape' && S.hist.length) { volver(); return; } if (enCampo) return;
+  const i = parseInt(e.key, 10); if (i >= 1 && i <= navs().length) ACC.nav({ dataset: { k: navs()[i - 1] } }); else if (e.key.toLowerCase() === 'n') (esCon() ? ACC.ircfc : ACC.ircfp)();
+});
+const _render = render; render = function () { _render(); if (S.pant === 'mov' && $('#m_medio')) ajustarMedio(); };
+(async () => { if (S.clave && API_URL.indexOf('http') === 0) { try { S.D = await api('cargar'); S.pant = esCon() ? 'cob' : 'pos'; } catch (e) { S.clave = ''; } } render(); })();
+</script>
+</body>
+</html>
