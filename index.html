@@ -177,10 +177,10 @@ function render() {
 }
 
 /* ====== Filtros adicionales por listado ====== */
-const FX = { pag: [['Proveedor', 'Proveedor'], ['Categoría', 'Categoría'], ['Medio de pago', 'Medio de pago'], ['@Fecha de pago', 'Mes de pago']], cob: [['Cliente', 'Cliente'], ['Medio de cobro', 'Medio de cobro'], ['@Cobro esperado', 'Mes de cobro']], ven: [['Concepto', 'Concepto'], ['Medio', 'Medio'], ['Estado', 'Estado'], ['@Fecha', 'Mes']], che_ent: [['Proveedor', 'Beneficiario'], ['Banco', 'Banco'], ['Tipo', 'Tipo'], ['@Fecha de pago', 'Mes de pago']], che_car: [['Cliente', 'Recibido de'], ['Banco', 'Banco'], ['Tipo', 'Tipo'], ['@Fecha de pago', 'Mes de pago']], aut: [['Proveedor', 'Proveedor'], ['Categoría', 'Categoría'], ['Medio de pago', 'Medio de pago'], ['Fecha de pago', 'Fecha de pago']], reg: [['Tipo (Proveedor / Cliente)', 'Tipo'], ['Medio', 'Medio'], ['OCP obligatoria', 'OCP obligatoria']], via: [['Rubro', 'Rubro'], ['Operación', 'Operación']] };
+const FX = { pag: [['Proveedor', 'Proveedor'], ['Categoría', 'Categoría'], ['Medio de pago', 'Medio de pago'], ['@Fecha de pago', 'Mes de pago']], cob: [['Cliente', 'Cliente'], ['Medio de cobro', 'Medio de cobro'], ['@Cobro esperado', 'Mes de cobro']], ven: [['Concepto', 'Concepto'], ['Medio', 'Medio'], ['Estado', 'Estado'], ['@Fecha', 'Mes']], che_ent: [['Proveedor', 'Beneficiario'], ['Banco', 'Banco'], ['Tipo', 'Tipo'], ['@Fecha de pago', 'Mes de pago']], che_car: [['Cliente', 'Recibido de'], ['Banco', 'Banco'], ['Tipo', 'Tipo'], ['@Fecha de pago', 'Mes de pago']], aut: [['Proveedor', 'Proveedor'], ['Categoría', 'Categoría'], ['Medio de pago', 'Medio de pago'], ['Fecha de pago', 'Fecha de pago']], reg: [['Tipo (Proveedor / Cliente)', 'Tipo'], ['Medio', 'Medio'], ['OCP obligatoria', 'OCP obligatoria']], via: [['#cruce', 'Cruce con el resumen'], ['Rubro', 'Rubro'], ['Operación', 'Operación']] };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const mesTxt = (ym) => { const [y, m] = ym.split('-'); return MESES[+m - 1].charAt(0).toUpperCase() + MESES[+m - 1].slice(1) + ' ' + y; };
-const fxVal = (x, c) => c[0] === '@' ? String(x[c.slice(1)] || '').slice(0, 7) : String(x[c] === undefined || x[c] === null ? '' : x[c]);
+const fxVal = (x, c) => c === '#cruce' ? (/^Conciliado/.test(x.Resumen || '') ? 'Conciliado' : /^No figura/.test(x.Resumen || '') ? 'No figura en el resumen' : 'Pendiente de cruce') : c[0] === '@' ? String(x[c.slice(1)] || '').slice(0, 7) : String(x[c] === undefined || x[c] === null ? '' : x[c]);
 const fxPasa = (p) => (x) => FX[p].every(([c]) => { const v = (S.x[p] || {})[c]; return !v || fxVal(x, c) === v; });
 const fxBar = (p, lista, extra) => {
   const act = Object.values(S.x[p] || {}).filter(Boolean).length + (extra || 0);
@@ -240,17 +240,63 @@ P.cob = () => {
 /* ====== Viáticos con tarjeta ====== */
 const fVia = { todos: () => true, sin: (x) => x.Estado === 'Sin comprobante', con: (x) => x.Estado === 'Con comprobante', jus: (x) => x.Estado === 'Justificado sin comprobante' };
 const compsDe = (x) => { try { const l = JSON.parse(x.Comprobantes || '[]'); if (l.length) return l; } catch (e) {} return x.Estado === 'Con comprobante' && x['Tipo y número'] ? [{ proveedor: x.Proveedor, cuit: x.CUIT, comp: x['Tipo y número'], total: n(x['Total del comprobante']), imputacion: x['Imputación'] }] : []; };
+/* ====== Resumen de la tarjeta: lectura del PDF y cruce ====== */
+function interpretarResumen(L) {
+  const txt = L.join('\n'), num = (x) => parseFloat(String(x).replace(/\./g, '').replace(',', '.')) || 0, f = (x) => { const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(x || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }, uno = (re) => (re.exec(txt) || [])[1] || '';
+  const R = { liq: uno(/Numero de Liquidacion:\s*(\d+)/i), cierre: f(uno(/Estado de Cuenta al:\s*(\S+)/i)), cierreAnt: f(uno(/Cierre Anterior:\s*(\S+)/i)), vence: f(uno(/Vencimiento Actual:\s*(\S+)/i)), saldo: num(uno(/Saldo Actual:\s*\$\s*([\d.]+,\d{2})/i)), consumos: num(uno(/TOTAL CONSUMOS DEL MES\s+([\d.]+,\d{2})/i)), items: [], sinTitular: 0 };
+  const mov = /^(\d{2}\/\d{2}\/\d{4}) (.+?) (\d{4}) (?:(\d{2}\/\d{2}) )?(\d{9,12}) ([\d.]+,\d{2})(-?)$/, tot = /^Total Tarjeta: (.+?) ([\d.]+,\d{2}) ([\d.]+,\d{2})$/;
+  let blk = [], acc = 0;
+  L.forEach((l) => {
+    const m = mov.exec(l), t = tot.exec(l);
+    if (m) { const it = { fecha: f(m[1]), comercio: m[2], cuota: m[4] || '', cupon: m[5], importe: num(m[6]) * (m[7] ? -1 : 1) }; blk.push(it); acc += it.importe; }
+    else if (t && blk.length && Math.abs(acc - num(t[2])) < 0.02) { blk.forEach((it) => { it.titular = t[1]; R.items.push(it); }); blk = []; acc = 0; }
+  });
+  R.sinTitular = blk.length;
+  return R;
+}
+async function leerResumen(file) {
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = window.PDF_WORKER || 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, L = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent(), filas = {};
+    tc.items.forEach((it) => { if (!it.str || !it.str.trim()) return; const y = Math.round(it.transform[5] / 3); (filas[y] = filas[y] || []).push({ x: it.transform[4], s: it.str }); });
+    Object.keys(filas).map(Number).sort((a, b) => b - a).forEach((y) => L.push(filas[y].sort((a, b) => a.x - b.x).map((o) => o.s).join(' ').replace(/\s+/g, ' ').trim()));
+  }
+  return interpretarResumen(L);
+}
+async function cargarResumen(file) {
+  if (S.cargando) return;
+  S.cruce = null; S.res = null; S.resMsg = { c: 'c-gr', t: 'Leyendo el resumen…' }; render();
+  try {
+    const R = await leerResumen(file), suma = R.items.reduce((a, x) => a + x.importe, 0);
+    if (!R.liq || !R.items.length) throw new Error('El archivo no es un resumen de Corporativa Nación o no tiene movimientos.');
+    if (R.sinTitular) throw new Error('Hay ' + R.sinTitular + ' movimientos que no se pudieron asignar a una tarjeta. No se importó nada.');
+    if (R.consumos && Math.abs(suma - R.consumos) > 0.05) throw new Error('La suma de los movimientos leídos (' + $f(suma) + ') no coincide con el total de consumos del resumen (' + $f(R.consumos) + '). No se importó nada.');
+    S.res = R; S.cruce = (await api('viaticosResumen', Object.assign({ previa: true }, R))).cruce; S.resMsg = null;
+  } catch (e) { S.resMsg = { c: 'c-late', t: 'No se pudo leer el resumen: ' + e.message }; }
+  render();
+}
+function vistaCruce() {
+  const c = S.cruce, fila = (x) => `<tr><td class="num">${fc(x.fecha)}</td><td>${esc(x.titular)}</td><td>${esc(x.comercio)}${x.cuota ? ' · cuota ' + esc(x.cuota) : ''}</td><td class="num r">${$f(x.importe)}</td></tr>`, tabla = (l) => `<div class="tw" style="margin-top:8px"><table><thead><tr><th>Fecha</th><th>Titular</th><th>Comercio</th><th class="r">Importe</th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table></div>`;
+  return `<section class="card" style="border-color:#15171c"><h2 style="font-size:17px;margin:0 0 10px">Vista previa del cruce · liquidación ${esc(c.liq)}</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"><div><div class="mut">Cierre</div><div class="b num">${fl(c.cierre)}</div></div><div><div class="mut">Vencimiento</div><div class="b num">${fl(c.vence)}</div></div><div><div class="mut">Saldo a debitar</div><div class="b num">${$f(c.saldo)}</div></div><div><div class="mut">Movimientos</div><div class="b num">${c.movimientos}</div></div><div><div class="mut">Coinciden con un aviso</div><div class="b num" style="color:#17603a">${c.conciliados}</div></div></div>
+    ${c.sinAviso.length ? `<h3 style="font-size:14.5px;margin:16px 0 0">Figuran en el resumen y no tienen aviso por correo: ${c.sinAviso.length}</h3><div class="mut">Al confirmar se agregan como consumos; las devoluciones quedan justificadas.</div>${tabla(c.sinAviso)}` : ''}
+    ${c.noFigura.length ? `<h3 style="font-size:14.5px;margin:16px 0 0">Tienen aviso dentro del período y no figuran en el resumen: ${c.noFigura.length}</h3><div class="mut">Quedan marcados para revisar.</div>${tabla(c.noFigura)}` : ''}
+    <div class="mut" style="margin-top:12px">Al confirmar, el saldo del resumen se agrega a Vencimientos y débitos con fecha ${fl(c.vence)}.</div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-a="resno">Cancelar</button><button class="btn pri" data-a="resok">Confirmar cruce</button></div></section>`;
+}
 P.via = () => {
   const V = S.D.viat || [], suma = (l) => l.reduce((a, x) => a + n(x.Importe), 0), meses = [...new Set(V.map((x) => String(x.Fecha).slice(0, 7)))].sort().reverse(), tits = [...new Set(V.map((x) => x.Titular))].sort();
   const base = V.filter(fxPasa('via')).filter((x) => (!S.f.viaM || String(x.Fecha).slice(0, 7) === S.f.viaM) && (!S.f.viaT || x.Titular === S.f.viaT));
   const L = base.filter(fVia[S.f.via]).filter((x) => coincide(x.Titular, x.Comercio, x.Proveedor, x['Tipo y número'])).sort((a, b) => (a.Fecha + a.Hora < b.Fecha + b.Hora ? 1 : -1));
-  const sin = base.filter(fVia.sin), con = base.filter((x) => x.Estado !== 'Sin comprobante');
+  const sin = base.filter(fVia.sin), con = base.filter((x) => x.Estado !== 'Sin comprobante'), conc = V.filter((x) => /^Conciliado/.test(x.Resumen || '')).length, noFig = V.filter((x) => /^No figura/.test(x.Resumen || '')).length;
   const porTit = tits.map((t) => { const l = V.filter(fxPasa('via')).filter((x) => x.Titular === t && x.Estado === 'Sin comprobante' && (!S.f.viaM || String(x.Fecha).slice(0, 7) === S.f.viaM)); return { t, c: l.length, s: suma(l) }; }).filter((x) => x.c).sort((a, b) => b.s - a.s);
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
     <div class="card kpi"><div class="mut b">Consumos ${S.f.viaM ? 'de ' + mesTxt(S.f.viaM).toLowerCase() : 'registrados'}</div><div class="v num">${$f(suma(base))}</div><div class="mut">${base.length} ${base.length === 1 ? 'consumo' : 'consumos'} · ${((k) => k + (k === 1 ? ' titular' : ' titulares'))([...new Set(base.map((x) => x.Titular))].length)}</div></div>
     <div class="card kpi ${sin.length ? 'c-late' : 'c-ok'}" style="border-color:currentColor"><div class="b" style="font-size:13px">Sin comprobante</div><div class="v num">${$f(suma(sin))}</div><div style="font-size:12.5px">${sin.length} consumos por respaldar</div></div>
     <div class="card kpi"><div class="mut b">Con comprobante o justificados</div><div class="v num">${$f(suma(con))}</div><div class="mut">${con.length} consumos</div></div>
-    <div class="card kpi"><div class="mut b">Cruce con el resumen</div><div class="v" style="font-size:20px">Pendiente</div><div class="mut">Se habilita al importar el resumen de la tarjeta.</div><button class="btn sm" disabled style="margin-top:8px">Importar resumen</button></div></div>
+    <div class="card kpi"><div class="mut b">Cruce con el resumen</div><div class="v" style="font-size:20px">${conc ? conc + ' de ' + V.length + ' conciliados' : 'Sin resumen importado'}</div><div class="mut">${noFig ? noFig + ' con aviso que no figuran en el resumen. ' : ''}Resumen de la tarjeta en PDF.</div><label class="btn sm" style="margin-top:8px;cursor:pointer">Importar resumen<input type="file" id="fres" accept="application/pdf" hidden></label></div></div>
+  ${S.resMsg ? `<div class="msg ${S.resMsg.c}">${esc(S.resMsg.t)}</div>` : ''}${S.cruce ? vistaCruce() : ''}
   ${porTit.length ? `<section class="card"><h2 style="font-size:16px;margin:0 0 10px">Comprobantes pendientes por titular</h2><div class="row">${porTit.map((x) => `<button class="pill ${S.f.viaT === x.t ? 'on' : ''}" data-a="viatit" data-k="${esc(x.t)}">${esc(x.t)} · ${x.c} · <span class="num">${$f(x.s)}</span></button>`).join('')}</div></section>` : ''}
   <div class="row">${pills('via', [['sin', 'Sin comprobante'], ['con', 'Con comprobante'], ['jus', 'Justificados'], ['todos', 'Todos']], (k) => base.filter(fVia[k]).length)}<span style="flex:1"></span>
     <select class="fld" id="fviaT" aria-label="Titular" style="width:auto"><option value="">Todos los titulares</option>${opt(tits, S.f.viaT)}</select>
@@ -259,7 +305,7 @@ P.via = () => {
   <form id="fviaman" class="card hide" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:16px;margin:0">Consumo sin aviso por correo</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${campo('vm_tit', 'Titular', `<input class="fld" id="vm_tit" list="l_tit" required><datalist id="l_tit">${tits.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>`)}${inp('vm_fecha', 'Fecha', S.D.hoy, 'type="date" required')}${inp('vm_com', 'Comercio', '')}${inp('vm_imp', 'Importe', '', 'inputmode="decimal" required')}</div><div class="row" style="justify-content:flex-end"><button class="btn pri">Guardar consumo</button></div></form>
   <div>Mostrando <strong>${L.length}</strong> consumos por <strong class="num">${$f(suma(L))}</strong></div>
   <div class="card tw"><table><thead><tr><th>Fecha</th><th>Titular</th><th>Comercio</th><th class="r">Importe</th><th>Comprobante</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
-  ${L.map((x) => { const dif = x.Estado === 'Con comprobante' && n(x['Total del comprobante']) && Math.abs(n(x['Total del comprobante']) - n(x.Importe)) > 1; return `<tr><td class="num"><div class="b">${fc(x.Fecha)}</div><div class="mut">${esc(String(x.Hora).slice(0, 5))}</div></td><td style="white-space:nowrap">${esc(x.Titular)}</td><td><div class="b">${esc(x.Comercio)}</div><div class="mut">${esc(x.Rubro)}</div></td><td class="num r b">${$f(n(x.Importe))}</td><td>${x.Estado === 'Con comprobante' ? `${compsDe(x).map((c) => `<div style="margin-bottom:4px"><div class="b">${esc(c.proveedor)}</div><div class="mut">${esc(c.comp)}${c.total ? ' · ' + $f(n(c.total)) : ''}${c.imputacion ? ' · ' + esc(c.imputacion) : ''}</div></div>`).join('')}${dif ? `<div style="color:#9b1c1c;font-size:12.5px;font-weight:600">Comprobantes por ${$f(n(x['Total del comprobante']))} sobre un consumo de ${$f(n(x.Importe))}</div>` : ''}` : x.Estado === 'Justificado sin comprobante' ? `<div class="mut">${esc(x['Observación'])}</div>` : '<span class="mut">—</span>'}</td><td><span class="chip ${EST[x.Estado] || 'c-gr'}">${esc(x.Estado)}</span><div class="mut" style="margin-top:4px">Resumen: ${esc(x.Resumen || 'pendiente de cruce')}</div></td><td>${x.Estado === 'Sin comprobante' ? `<button class="btn sm" data-a="iraso" data-k="${x.ID}">Asociar comprobante</button>` : `${x.Estado === 'Con comprobante' ? `<button class="btn sm" data-a="iraso" data-k="${x.ID}">Agregar comprobante</button> ` : ''}<button class="btn sm" data-a="viaquitar" data-k="${x.ID}">Quitar asociación</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mut">No hay consumos para este filtro. El botón “Leer avisos del correo” incorpora los consumos informados por el banco.</td></tr>'}</tbody></table></div>`;
+  ${L.map((x) => { const dif = x.Estado === 'Con comprobante' && n(x['Total del comprobante']) && Math.abs(n(x['Total del comprobante']) - n(x.Importe)) > 1; return `<tr><td class="num"><div class="b">${fc(x.Fecha)}</div><div class="mut">${esc(String(x.Hora).slice(0, 5))}</div></td><td style="white-space:nowrap">${esc(x.Titular)}</td><td><div class="b">${esc(x.Comercio)}</div><div class="mut">${esc(x.Rubro)}</div></td><td class="num r b">${$f(n(x.Importe))}</td><td>${x.Estado === 'Con comprobante' ? `${compsDe(x).map((c) => `<div style="margin-bottom:4px"><div class="b">${esc(c.proveedor)}</div><div class="mut">${esc(c.comp)}${c.total ? ' · ' + $f(n(c.total)) : ''}${c.imputacion ? ' · ' + esc(c.imputacion) : ''}</div></div>`).join('')}${dif ? `<div style="color:#9b1c1c;font-size:12.5px;font-weight:600">Comprobantes por ${$f(n(x['Total del comprobante']))} sobre un consumo de ${$f(n(x.Importe))}</div>` : ''}` : x.Estado === 'Justificado sin comprobante' ? `<div class="mut">${esc(x['Observación'])}</div>` : '<span class="mut">—</span>'}</td><td><span class="chip ${EST[x.Estado] || 'c-gr'}">${esc(x.Estado)}</span><div style="margin-top:4px;font-size:12.5px;${/^Conciliado/.test(x.Resumen || '') ? 'color:#17603a;font-weight:600' : /^No figura/.test(x.Resumen || '') ? 'color:#9b1c1c;font-weight:600' : 'color:#566070'}">${x.Resumen ? esc(x.Resumen) : 'Resumen: pendiente de cruce'}</div></td><td>${x.Estado === 'Sin comprobante' ? `<button class="btn sm" data-a="iraso" data-k="${x.ID}">Asociar comprobante</button>` : `${x.Estado === 'Con comprobante' ? `<button class="btn sm" data-a="iraso" data-k="${x.ID}">Agregar comprobante</button> ` : ''}<button class="btn sm" data-a="viaquitar" data-k="${x.ID}">Quitar asociación</button>`}</td></tr>`; }).join('') || '<tr><td colspan="7" class="mut">No hay consumos para este filtro. El botón “Leer avisos del correo” incorpora los consumos informados por el banco.</td></tr>'}</tbody></table></div>`;
 };
 P.aso = () => {
   const d = S.ctx || {}, x = (S.D.viat || []).find((y) => y.ID === d.id) || {}, ya = compsDe(x), sumYa = ya.reduce((a, c) => a + n(c.total), 0), resto = Math.max(0, Math.round((n(x.Importe) - sumYa) * 100) / 100), tot = n(d.total), dif = tot && sumYa + tot - n(x.Importe) > 1;
@@ -460,6 +506,7 @@ const ACC = {
   debitado: (b) => { if (confirm('¿Confirmar que el cheque ya fue debitado de la cuenta? Se descuenta del saldo en bancos.')) hacer('debitado', { id: b.dataset.k }, 'Cheque marcado como debitado.'); },
   iraso: (b) => { S.qr = null; ir('aso', { id: b.dataset.k }); }, viatit: (b) => { S.f.viaT = S.f.viaT === b.dataset.k ? '' : b.dataset.k; render(); }, viaman: () => $('#fviaman').classList.toggle('hide'),
   viaquitaruno: (b) => { if (confirm('¿Quitar este comprobante del consumo?')) hacer('viaticoQuitar', { id: b.dataset.k, indice: Number(b.dataset.i) }, 'Comprobante quitado.'); },
+  resno: () => { S.cruce = null; S.res = null; S.resMsg = null; render(); }, resok: async () => { const R = S.res; if (!R) return; await hacer('viaticosResumen', R, 'Resumen conciliado: ' + S.cruce.conciliados + ' de ' + S.cruce.movimientos + ' movimientos coinciden con un aviso.'); S.cruce = null; S.res = null; S.f.via = 'todos'; render(); },
   vialeer: () => hacer('viaticosLeer', {}, 'Lectura del correo finalizada.'), viaquitar: (b) => { if (confirm('¿Quitar todos los comprobantes de este consumo? Vuelve al estado “Sin comprobante”.')) hacer('viaticoQuitar', { id: b.dataset.k }, 'Asociación quitada.'); },
   fxlimpiar: (b) => { S.x[b.dataset.k] = {}; if (b.dataset.k === 'via') { S.f.viaT = ''; S.f.viaM = ''; } render(); },
   impno: () => { S.imp = null; render(); }, impsi: () => { const items = S.imp.filas.filter((r) => r.st === 'ok'); S.imp = null; hacer('vencimientos', { items }, 'Vencimientos importados: ' + items.length + '.'); }
@@ -471,6 +518,7 @@ document.addEventListener('change', (e) => {
   else if (t.id === 'vcump') { S.verCumplidos = t.checked; render(); }
   else if (t.id === 'fimp' && t.files[0]) leerExcel(t.files[0]);
   else if (t.id === 'fqr' && t.files[0]) cargarQR(t.files[0]);
+  else if (t.id === 'fres' && t.files[0]) cargarResumen(t.files[0]);
   else if (t.id === 'm_medio') ajustarMedio();
   else if (t.id === 'p_medio' || t.id === 'p_plazo') ajustarCond();
   else if (t.dataset.fx) { const [p, c] = t.dataset.fx.split('|'); (S.x[p] = S.x[p] || {})[c] = t.value; render(); }
