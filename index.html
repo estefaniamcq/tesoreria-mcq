@@ -141,6 +141,7 @@ const NAV = { pos: 'Tablero de tesorería', pag: 'Facturas a pagar', cob: 'Factu
 const SUB = { via: 'Consumos de las tarjetas corporativas informados por correo, con el comprobante asociado a cada uno.', aso: 'Los datos del comprobante se toman del QR. El consumo queda respaldado al guardar.', pos: 'Saldo bancario, calendario de vencimientos y alertas del día.', pag: 'Comprobantes de proveedores. Los pagos se realizan los viernes; los servicios básicos, a principio de mes.', cob: 'Comprobantes emitidos, con fecha de cobro esperada y seguimiento por cliente.', ven: 'Impuestos, planes de pago, sueldos, créditos y gastos bancarios programados.', che: 'Cheques propios entregados y cheques de terceros en cartera.', aut: 'Selección de pagos a autorizar, con impacto en el saldo proyectado.', pro: 'Ingresos y egresos previstos para el mes siguiente con la información cargada a la fecha.', reg: 'Condiciones por proveedor y cliente. Se aplican al cargar un comprobante.', cfp: 'Los datos del comprobante se toman del QR. Resta asociar la OCP y confirmar fecha y medio de pago.', cfc: 'Los datos se toman del QR de la factura emitida. Resta asociar la orden de servicio y confirmar las condiciones de cobro.', mov: 'Registro total o parcial, con el medio utilizado.', chq: 'Depósito en una cuenta propia o endoso a un tercero.' };
 const TIT = Object.assign({ cfp: 'Cargar factura', cfc: 'Cargar factura emitida', mov: 'Registrar', chq: 'Gestión de cheque en cartera', aso: 'Asociar comprobante' }, NAV);
 const esCon = () => S.D.perfil === 'con';
+const emit = () => esCon() && !['pag', 'cfp'].includes(S.pant);
 const navs = () => esCon() ? ['cob', 'pag', 'via'] : Object.keys(NAV);
 function ir(p, ctx) { if (S.pant) S.hist.push({ p: S.pant, ctx: S.ctx }); S.pant = p; S.ctx = ctx || null; S.msg = null; render(); window.scrollTo(0, 0); }
 function volver() { const h = S.hist.pop(); if (h) { S.pant = h.p; S.ctx = h.ctx; S.msg = null; render(); } }
@@ -167,7 +168,7 @@ function render() {
   <main><header class="row"><button class="btn" data-a="volver" ${S.hist.length ? '' : 'disabled'}>‹ Volver</button>
     <div style="flex:1 1 260px;min-width:0"><div class="mut">Tesorería / ${titulo}</div><h1>${titulo}</h1></div>
     <input class="fld" id="q" type="search" placeholder="Buscar proveedor o cliente…" aria-label="Buscar" value="${esc(S.q)}" style="flex:0 1 250px">
-    <button class="btn pri" data-a="${esCon() ? 'ircfc' : 'ircfp'}">${esCon() ? 'Cargar factura emitida' : 'Cargar factura'} <span class="kbd">N</span></button></header>
+    <button class="btn pri" data-a="${emit() ? 'ircfc' : 'ircfp'}">${emit() ? 'Cargar factura emitida' : esCon() ? 'Cargar factura de proveedor' : 'Cargar factura'} <span class="kbd">N</span></button></header>
     <p style="margin:-6px 0 0;color:#3d4654;font-size:14.5px">${SUB[S.pant] || ''}</p>${cuerpo}</main></div>
   ${S.msg ? `<div class="msg toast ${S.msg.c}" role="status">${esc(S.msg.t)} <button data-a="cerrarmsg" class="btn sm" style="margin-left:8px">Cerrar</button></div>` : ''}`;
   pintarEstado();
@@ -390,7 +391,7 @@ async function cargarQR(file) {
     const mio = pago ? q.receptor : q.emisor, otro = pago ? q.emisor : q.receptor, ok = mio === CUIT_MCQ;
     const base = { fecha: q.fecha, cuit: cuitF(otro), comp: q.comp, total: String(q.total).replace('.', ','), cae: q.cae };
     if (aso) S.ctx = Object.assign(base, { id: idAso, proveedor: nombrePorCuit(otro, (S.D.pagar || []).concat((S.D.viat || []).filter((y) => y.CUIT)), 'Proveedor') });
-    else if (pago) { const reg = S.D.reglas.find((x) => String(x.CUIT).replace(/\D/g, '') === otro); S.ctx = Object.assign(base, { proveedor: nombrePorCuit(otro, S.D.pagar, 'Proveedor'), medio: reg && reg.Medio || undefined }); }
+    else if (pago) { const reg = (S.D.reglas || []).find((x) => String(x.CUIT).replace(/\D/g, '') === otro); S.ctx = Object.assign(base, { proveedor: nombrePorCuit(otro, S.D.pagar, 'Proveedor'), medio: reg && reg.Medio || undefined }); }
     else S.ctx = Object.assign(base, { cliente: nombrePorCuit(otro, S.D.cobrar, 'Cliente'), cobro: habil(mas(q.fecha, 10)) });
     S.qr = ok ? { c: 'c-ok', t: 'QR leído · ' + (pago ? 'Receptor' : 'Emisor') + ' verificado: MCQ SA (' + cuitF(CUIT_MCQ) + ')' } : { c: 'c-late', t: 'QR leído, pero el ' + (pago ? 'receptor' : 'emisor') + ' del comprobante no es MCQ SA (' + cuitF(mio) + '). Verificar antes de guardar.' };
   } catch (e) { S.qr = { c: 'c-late', t: 'No se pudo leer el archivo: ' + e.message }; }
@@ -480,7 +481,7 @@ document.addEventListener('submit', async (e) => {
 document.addEventListener('keydown', (e) => {
   if (!S.D || e.ctrlKey || e.metaKey || e.altKey) return; const enCampo = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
   if (e.key === 'Escape' && S.hist.length) { volver(); return; } if (enCampo) return;
-  const i = parseInt(e.key, 10); if (i >= 1 && i <= navs().length) ACC.nav({ dataset: { k: navs()[i - 1] } }); else if (e.key.toLowerCase() === 'n') (esCon() ? ACC.ircfc : ACC.ircfp)();
+  const i = parseInt(e.key, 10); if (i >= 1 && i <= navs().length) ACC.nav({ dataset: { k: navs()[i - 1] } }); else if (e.key.toLowerCase() === 'n') (emit() ? ACC.ircfc : ACC.ircfp)();
 });
 const _render = render; render = function () { _render(); if (S.pant === 'mov' && $('#m_medio')) ajustarMedio(); };
 (async () => { if (S.clave && API_URL.indexOf('http') === 0) { try { S.D = await api('cargar'); S.pant = esCon() ? 'cob' : 'pos'; } catch (e) { S.clave = ''; } } render(); })();
